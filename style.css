@@ -11,3 +11,11 @@
 .movie .frame.active img{animation:cinematic 8s ease-out both}
 @keyframes note-glow{50%{box-shadow:0 0 34px #d6b98080}}
 @media(max-height:420px){.cover .title{bottom:68px}.entry{bottom:8px}}
+
+/* Opening action stays aligned with the title at every viewport size. */
+.cover .title{bottom:calc(clamp(25px,5.5dvh,64px) + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:center;gap:clamp(14px,2.7dvh,24px);padding-inline:16px}
+.cover .entry{position:relative;left:auto;bottom:auto;transform:none;display:grid;place-items:center;width:56px;height:56px;flex-shrink:0;padding:0;pointer-events:auto;background:#10090d99;border:1px solid #e0c398b3;color:#f8e1bb;box-shadow:0 0 22px #d6b98040;transition:background .2s,scale .2s}
+.cover .entry:hover{background:#39272b;scale:1.06}
+.cover .entry:active{scale:.94}
+.cover .entry svg{margin-left:1px}
+@media(max-height:420px){.cover .title{bottom:calc(12px + env(safe-area-inset-bottom,0px));gap:9px}.cover .entry{width:44px;height:44px}}
