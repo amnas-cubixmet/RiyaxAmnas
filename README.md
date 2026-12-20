@@ -1,12 +1,2 @@
-# RIYA × AMNAS — 2026 Our Story
-A single fullscreen portrait with restrained gold typography. No header, footer, extra sections, gallery, movie player, navigation or scrolling. The previous version remains in Git history.
-
-## Run
-Static HTML/CSS/JavaScript. No dependencies or compilation required.
-```sh
-node --check app.js
-python -m http.server 8000
-```
-Open localhost:8000 or the Vercel site. Choose the supplied photograph of linked arms using **Choose our photo**. It is stored in this browser's IndexedDB and will reappear on subsequent visits in the same browser profile. Double-click the screen or focus the photo control to replace it. Clear browser site data to remove the locally saved image. Image stays on the device; there is no server upload.
-
-The public repository and deployment do not include the personal photo. The public shell is not authenticated and noindex is not access control. Do not place private photographs in the public repository. Portrait displays cover the viewport; landscape displays preserve the entire portrait over a blurred backdrop. No artificial enlargement is applied to the source. Browser testing and Vercel deployment verification are separate acceptance steps.
+# RIYA × AMNAS — 2026
+Single fullscreen cinema: no header, footer, scroll or additional page sections. Only the names and year appear over the media. Use the + icon to select original photos and videos (select the close-up linked-arms photo first, or name it stay-close.jpg). Use the double music note to select a licensed local song. Tap play; photos have an eight-second slow zoom with crossfade, and videos advance when they end. Background music is lowered during videos. No automatic beat detection. Mobile autoplay may require a tap. Use compatible MP4 videos. Selected files are saved to IndexedDB on this browser, not uploaded. Clear site data to remove them. The public repo contains no private photos or audio. The previous portrait is migrated locally if available. No build dependencies; serve the root with any static server. Browser testing and deployment verification remain outstanding.
