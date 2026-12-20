@@ -171,7 +171,7 @@ button:focus-visible {
   background: #280e15;
 }
 
-.window img, .window video {
+.window img, .window video, .window canvas {
   width: 100%;
   height: auto;
   display: block;

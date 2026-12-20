@@ -16,14 +16,31 @@ function startMemories() {
   let timer;
   let failures = 0;
 
+  // Keep the same player across clips so a gesture can unlock sound for the reel.
+  const player = document.createElement('video');
+  player.playsInline = true;
+  const playVideo = connectSound(player, advance);
+
+  function releasePlayer() {
+    player.onended = player.onerror = player.onplaying = player.onwaiting = null;
+    player.pause();
+    player.removeAttribute('src');
+    player.load();
+  }
+
+  // Leave a still in the outgoing print while the player moves to its next source.
+  function holdFrame() {
+    if (!current.contains(player)) return;
+    const still = document.createElement('canvas');
+    still.width = player.videoWidth || player.width;
+    still.height = player.videoHeight || player.height;
+    if (player.readyState >= 2) still.getContext('2d')?.drawImage(player, 0, 0);
+    player.replaceWith(still);
+    releasePlayer();
+  }
+
   function discard(frame) {
-    const video = frame.querySelector('video');
-    if (video) {
-      video.onended = video.onerror = video.onplaying = video.onwaiting = null;
-      video.pause();
-      video.removeAttribute('src');
-      video.load();
-    }
+    if (frame.contains(player)) releasePlayer();
     frame.remove();
   }
 
@@ -43,10 +60,17 @@ function startMemories() {
     clearTimeout(timer);
     finishTransition();
     index = (index + 1) % sources.length;
-    const media = sources[index].cloneNode();
+    const source = sources[index];
+    const video = source instanceof HTMLVideoElement;
+    const media = video ? player : source.cloneNode();
     const frame = paper.cloneNode(true);
-    const video = media instanceof HTMLVideoElement;
     pending = frame;
+    if (video) {
+      holdFrame();
+      media.width = source.width;
+      media.height = source.height;
+      media.toggleAttribute('data-silent', source.hasAttribute('data-silent'));
+    }
 
     if (media.width > media.height) frame.classList.add('wide');
     else if (media.height / media.width > 1.5) frame.classList.add('tall');
@@ -60,9 +84,9 @@ function startMemories() {
       clearTimeout(timer);
       pending = null;
       failures = 0;
+      if (!video) holdFrame();
       retiring = current;
       current = frame;
-      retiring.querySelector('video')?.pause();
       retiring.classList.add('outgoing');
       retirementTimer = setTimeout(finishTransition, 1150);
       // A cached image can load before the browser has painted its starting pose.
@@ -85,9 +109,7 @@ function startMemories() {
     timer = setTimeout(skip, 12000);
     media.onerror = skip;
     if (video) {
-      media.defaultMuted = true;
-      media.muted = true;
-      media.playsInline = true;
+      media.src = source.getAttribute('src');
       media.onplaying = () => {
         if (pending === frame) reveal();
         else if (current === frame && !pending) clearTimeout(timer);
@@ -100,7 +122,7 @@ function startMemories() {
       media.onload = reveal;
     }
     gallery.append(frame);
-    if (video) media.play().catch(skip);
+    if (video) playVideo().catch(skip);
   }
 
   document.addEventListener('visibilitychange', () => {
@@ -114,7 +136,7 @@ function startMemories() {
       }
       clip?.pause();
     } else if (clip && !clip.ended) {
-      clip.play().catch(advance);
+      playVideo().catch(advance);
     } else {
       schedule(clip ? 0 : photoTime);
     }

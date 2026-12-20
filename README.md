@@ -1,6 +1,6 @@
 # RIYA × AMNAS
 
-One full-screen, static page. The original hand-holding photograph stays behind a sequence of three photos and nine silent, inline H.264 clips. Photos advance after 7.5 seconds. Videos play through to the end. Tap the print or activate it with the keyboard to skip ahead.
+One full-screen, static page. The original hand-holding photograph stays behind a sequence of three photos and nine inline H.264 clips. Photos advance after 7.5 seconds. Videos play through to the end. Tap the print or activate it with the keyboard to skip ahead.
 
 ## Build and preview
 
@@ -15,9 +15,11 @@ Open http://localhost:8000. Vercel runs the same build and serves `dist`. The bu
 
 ## Soundtrack
 
-Place the authorised recording at `assets/dhadak.mp3` and rebuild. Use a file cleared for public distribution. The build only connects the audio element when the file exists. Without it, the gallery runs silently and the music icon stays hidden.
+Place the authorised recording at `assets/dhadak.mp3` and rebuild. Use a file cleared for public distribution. The build only connects the audio element when the file exists. Without it, the speaker button still controls video sound.
 
-When enabled, one audio element loops for the entire page. Browsers that block audible autoplay can start playback on a tap, click or keypress. The speaker icon toggles mute without changing the playback position. The videos have no audio tracks.
+When enabled, one audio element loops for the entire page. Browsers that block audible autoplay can start playback on a tap, click or keypress. The speaker icon toggles both the video sound and the song. Music is lowered while a clip with sound plays. On devices with fixed media volume the song is muted during those clips and keeps its position in the loop.
+
+Eight videos include their original AAC audio. The glasses clip has no audio in the source and is marked `data-silent`. Remove that attribute if replacing it with a recording that has audio. If a browser blocks sound, the clip starts muted and the first tap enables audio without skipping the clip.
 
 ## Media
 
