@@ -13,7 +13,8 @@ for (const file of files) {
   if (file.endsWith('.js')) new Script(readFileSync(file, 'utf8'), { filename: file });
 }
 
-// Only publish referenced assets. Unused originals and local test files stay out.
+// Keep the existing standalone MP3 link working independently of page playback.
+files.add('assets/dhadak.mp3');
 rmSync('dist', { recursive: true, force: true });
 for (const file of files) {
   mkdirSync(dirname('dist/' + file), { recursive: true });

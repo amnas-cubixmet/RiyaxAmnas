@@ -6,8 +6,6 @@ function connectSound(video) {
   const gallery = document.getElementById('memories');
   let songBlocked = false;
   let clipBlocked = false;
-  let context;
-  let gain;
 
   function updateButton() {
     button.hidden = !songBlocked && !clipBlocked;
@@ -23,33 +21,8 @@ function connectSound(video) {
     });
   }
 
-  // Leave the song running at its current position underneath the original voices.
-  function mix() {
-    const voices = !video.paused && !video.muted && !video.hasAttribute('data-silent');
-    const level = voices ? 0.1 : 0.55;
-    if (gain) gain.gain.setTargetAtTime(level, context.currentTime, 0.06);
-    else song.volume = level;
-  }
-
-  // Some iPhones ignore media-element volume. Only connect a running audio
-  // context after a gesture so an inactive context cannot silence the song.
-  function enableVolumeControl() {
-    const AudioEngine = window.AudioContext || window.webkitAudioContext;
-    if (!AudioEngine || (!context && song.volume < 1)) return;
-    try {
-      context ??= new AudioEngine();
-      if (gain && context.state === 'running') return;
-      context.resume().then(() => {
-        if (gain || context.state !== 'running') return;
-        const node = context.createGain();
-        node.connect(context.destination);
-        context.createMediaElementSource(song).connect(node);
-        gain = node;
-        mix();
-      }).catch(() => { /* Native media playback remains available. */ });
-    } catch { /* Use the device volume. */ }
-  }
-
+  // The soundtrack file already contains the quiet mix. The video player
+  // keeps its original volume and never changes the song's playback level.
   async function playVideo() {
     const source = video.src;
     clipBlocked = false;
@@ -78,8 +51,6 @@ function connectSound(video) {
         updateButton();
       });
     }
-    enableVolumeControl();
-    mix();
     playSong();
     updateButton();
   }
@@ -90,15 +61,12 @@ function connectSound(video) {
     if (!gallery.contains(event.target)) gesture(event);
   }, { passive: true });
 
-  video.addEventListener('playing', mix);
-  video.addEventListener('pause', mix);
   for (const type of ['ended', 'emptied']) {
     video.addEventListener(type, () => {
       if (!video.hasAttribute('src') || video.ended) {
         clipBlocked = false;
         updateButton();
       }
-      mix();
     });
   }
   song.addEventListener('playing', () => {
@@ -109,7 +77,6 @@ function connectSound(video) {
     if (!document.hidden) playSong();
   });
   window.addEventListener('pageshow', playSong);
-  mix();
   playSong();
   return playVideo;
 }

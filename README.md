@@ -17,7 +17,7 @@ Open http://localhost:8000. Vercel runs the same build and serves `dist`. The bu
 
 The supplied Dhadak recording in `assets/dhadak.mp3` starts about two seconds before the first vocal. The page uses one looping player. If the browser blocks autoplay, the first tap, click or keypress starts playback. The speaker icon only appears when sound needs a gesture.
 
-Music stays on as the gallery advances. Its volume drops under the original video audio and returns during photos and silent clips. Devices with fixed media volume use Web Audio for the level change when available.
+The page plays only `assets/dhadak-soft.mp3`. Its audio level is 22.6 dB below the standalone track for the whole loop, including photos and silent clips. The quieter file avoids relying on device support for volume adjustments. The original video sound stays at its recorded level. The original MP3 remains available at its existing link.
 
 Eight videos include their original AAC audio. The glasses clip has no audio in the source and is marked `data-silent`. Remove that attribute if replacing it with a recording that has audio. If a browser blocks sound, the clip starts muted and the first tap enables audio without skipping the clip.
 
