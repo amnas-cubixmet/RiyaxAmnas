@@ -19,7 +19,7 @@ function startMemories() {
   // Keep the same player across clips so a gesture can unlock sound for the reel.
   const player = document.createElement('video');
   player.playsInline = true;
-  const playVideo = connectSound(player, advance);
+  const playVideo = connectSound(player);
 
   function releasePlayer() {
     player.onended = player.onerror = player.onplaying = player.onwaiting = null;

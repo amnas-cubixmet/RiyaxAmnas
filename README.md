@@ -15,9 +15,9 @@ Open http://localhost:8000. Vercel runs the same build and serves `dist`. The bu
 
 ## Soundtrack
 
-Place the authorised recording at `assets/dhadak.mp3` and rebuild. Use a file cleared for public distribution. The build only connects the audio element when the file exists. Without it, the speaker button still controls video sound.
+The supplied Dhadak recording in `assets/dhadak.mp3` starts about two seconds before the first vocal. The page uses one looping player. If the browser blocks autoplay, the first tap, click or keypress starts playback. The speaker icon only appears when sound needs a gesture.
 
-When enabled, one audio element loops for the entire page. Browsers that block audible autoplay can start playback on a tap, click or keypress. The speaker icon toggles both the video sound and the song. Music is lowered while a clip with sound plays. On devices with fixed media volume the song is muted during those clips and keeps its position in the loop.
+Music stays on as the gallery advances. Its volume drops under the original video audio and returns during photos and silent clips. Devices with fixed media volume use Web Audio for the level change when available.
 
 Eight videos include their original AAC audio. The glasses clip has no audio in the source and is marked `data-silent`. Remove that attribute if replacing it with a recording that has audio. If a browser blocks sound, the clip starts muted and the first tap enables audio without skipping the clip.
 

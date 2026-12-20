@@ -216,7 +216,6 @@ button:focus-visible {
   stroke-linecap: round;
 }
 
-#sound.audible .silent, #sound:not(.audible) .waves { display: none; }
 
 @keyframes reveal {
   from { opacity: 0; transform: translateY(12px); }
