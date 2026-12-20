@@ -1,13 +1,26 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#10090d"><meta name="robots" content="noindex,nofollow"><title>RIYA × AMNAS | 2026</title><link rel="stylesheet" href="style.css"><script src="app.js" defer></script></head>
-<body><a class="skip" href="#main">Skip to content</a><header><a class="brand" href="#home">R<span>×</span>A</a><nav aria-label="Chapters"><a href="#memories">Memories</a><a href="#letter">Letter</a><a href="#gallery">Gallery</a></nav><button id="settings" aria-label="Open private studio">Studio</button></header>
-<main id="main"><section id="home" class="hero"><div class="orbit" aria-hidden="true"></div><div class="stars" aria-hidden="true"></div><div id="hero-photo" class="hero-photo" aria-hidden="true"></div><div class="hero-copy"><p class="eyebrow">A PRIVATE MEMORY EXPERIENCE · VOL. 01</p><div class="monogram" aria-hidden="true">R<span>×</span>A</div><h1>RIYA <i>×</i> AMNAS</h1><div class="year" aria-label="2026">2026</div><p class="tagline">Our Beautiful Memories</p><p>Some moments become memories.<br>Some memories become forever.</p><div class="actions"><button class="gold" id="start">Play our story <span aria-hidden="true">▶</span></button><button id="setup">Add our memories</button></div><small>Sound begins only when you choose to play.</small></div><a class="scroll" href="#memories">DISCOVER THE STORY ↓</a></section>
-<section id="memories" class="section"><p class="eyebrow">01 / THE LITTLE THINGS</p><h2>നമ്മുടെ ഓർമ്മകൾ</h2><p class="lede">A collection of moments, in our own rhythm.</p><div class="collage" id="collage"></div><p id="empty" class="empty">Your story belongs here. Add your own photographs in Studio.</p></section>
-<section class="section heart-section"><p class="eyebrow">02 / ONE HEART</p><h2>Every piece, a memory.</h2><div id="heart" class="heart" aria-label="Heart-shaped photo mosaic"></div><p class="lede">ചില ഓർമ്മകൾ എന്നും മനസ്സിൽ തങ്ങിനിൽക്കും.</p></section>
-<section id="letter" class="section letter-section"><p class="eyebrow">03 / WORDS FOR YOU</p><h2>ഒരു ചെറിയ കത്ത്</h2><div class="envelope" id="envelope"><span aria-hidden="true">♡</span><button id="open-letter" aria-expanded="false" aria-controls="letter-content">Open the letter</button></div><article id="letter-content" class="paper" hidden><p class="eyebrow">DEAR RIYA</p><p id="letter-text"></p><p>— Amnas</p></article></section>
-<section id="gallery" class="section"><p class="eyebrow">04 / THE PRIVATE ARCHIVE</p><h2>Our gallery.</h2><p class="lede">Only the files selected on this device appear here.</p><div class="gallery" id="gallery-grid"></div><button id="gallery-add">Choose photos & videos</button></section>
-<section id="finale" class="section finale"><p class="eyebrow">05 / THE NEXT CHAPTER</p><p>Goodbye, 2026.</p><p id="countdown" class="countdown" aria-live="off"></p><h2>HELLO<br><span>2027.</span></h2><p>ഇനിയും ഒരുപാട് മനോഹരമായ ഓർമ്മകൾക്കായി.</p><button class="gold" id="replay">Replay our story</button></section></main>
-<footer>RIYA × AMNAS <span>·</span> 2026 — 2027 <small>Made for memories, not for the world.</small></footer>
-<dialog id="studio"><form id="studio-form"><div class="dialog-top"><div><p class="eyebrow">YOUR DEVICE ONLY</p><h2>Memory Studio</h2></div><button type="button" id="close-studio" aria-label="Close studio">✕</button></div><p>Media stays on this device. Nothing is uploaded. Saving to this browser is optional; anyone using this browser profile may access saved memories.</p><label>Photos and videos<input id="media" type="file" accept="image/*,video/*" multiple></label><label>Licensed Malayalam music<input id="music" type="file" accept="audio/*"></label><label>Music tempo (BPM)<input id="bpm" type="number" min="40" max="220" value="80" required></label><small>Set the track tempo manually; transitions follow four-beat intervals.</small><label class="check"><input id="persist" type="checkbox"> Remember memories on this device</label><div id="media-order" class="media-order"></div><label>Photo caption prefix<input id="caption" type="text" maxlength="100" value="Our memory"></label><label>Personal letter<textarea id="message" rows="5" maxlength="4000"></textarea></label><p id="studio-status" role="status"></p><div class="actions"><button class="gold" type="submit">Apply to this session</button><button type="button" id="clear">Clear media</button></div></form></dialog>
-<dialog id="movie" aria-label="Cinematic movie"><div class="movie-top"><span>RIYA × AMNAS / 2026</span><button id="close-movie" aria-label="Close movie">✕</button></div><div id="screen" class="screen"></div><div class="movie-copy"><p id="movie-label" class="eyebrow"></p><h2 id="movie-title"></h2><p id="movie-caption"></p></div><div class="movie-bottom"><input type="range" id="progress" value="0" min="0" max="1" step="0.1" aria-label="Seek movie"><span id="timecode"></span><div class="actions"><button id="prev" aria-label="Previous scene">←</button><button id="pause">Pause</button><button id="next" aria-label="Next scene">→</button><button id="sound">Sound on</button><button id="fullscreen">Fullscreen</button></div><small id="movie-status" role="status"></small></div></dialog>
-<dialog id="viewer" aria-label="Media viewer"><button id="close-viewer" aria-label="Close media viewer">✕</button><div id="view-content"></div></dialog><audio id="audio" preload="metadata"></audio></body></html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#10090d">
+<meta name="robots" content="noindex,nofollow">
+<title>RIYA × AMNAS — 2026 Our Story</title>
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<main class="portrait" id="portrait">
+<img id="photo" class="photo" alt="Our memory together" hidden>
+<div class="shade" aria-hidden="true"></div>
+<div class="title">
+<h1>RIYA <span>×</span> AMNAS</h1>
+<p class="year">2026</p>
+<p class="story">Our Story</p>
+</div>
+<input id="file" type="file" accept="image/*" hidden>
+<button id="choose" type="button" class="choose">Choose our photo</button>
+<p id="status" role="status" class="status"></p>
+</main>
+</body>
+</html>
