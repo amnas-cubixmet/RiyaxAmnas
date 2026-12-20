@@ -1,1 +1,68 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#080608"><meta name="robots" content="noindex,nofollow"><title>RIYA × AMNAS</title><link rel="stylesheet" href="style.css"><script src="music.js" defer></script><script src="app.js" defer></script></head><body><main id="stage" class="cover"><div id="frames" aria-label="Personal memories"></div><div class="veil"></div><div class="title"><h1>RIYA <span>×</span> AMNAS</h1><button id="enter" class="entry" aria-label="Play memories" title="Play memories"><svg width="23" height="23" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 4.8v14.4L20 12z"/></svg></button></div><div class="controls"><button id="back" aria-label="Back to cover" title="Back">‹</button><button id="toggle" aria-label="Play memories" title="Play or pause">▶</button><button id="next" aria-label="Next memory" title="Next memory">›</button><button id="sound" aria-label="Unmute" title="Sound">♪</button><button id="add" aria-label="Add private photos and videos" title="Add private media">+</button><button id="track" aria-label="Choose up to four licensed songs" title="Choose up to four songs">♫</button></div><button id="setup" class="setup" aria-label="Import private photos and videos" title="Import private media">+</button><input id="media" type="file" accept="image/*,video/*" multiple hidden><input id="music" type="file" accept="audio/*" multiple hidden><p id="status" role="status"></p><div id="progress"></div><audio id="audio" preload="metadata"></audio></main></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#300f1b">
+  <meta name="robots" content="noindex,nofollow">
+  <title>RIYA × AMNAS</title>
+  <link rel="icon" type="image/svg+xml" href="assets/heart.svg">
+  <link rel="preload" as="image" href="assets/hands.jpeg" fetchpriority="high">
+  <link rel="preload" as="font" href="assets/fonts/cormorant.woff2" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script src="music.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main>
+    <img class="backdrop" src="assets/hands.jpeg" alt="Riya and Amnas holding hands"
+         width="1086" height="1448" fetchpriority="high">
+    <div class="veil"></div>
+    <div id="lights" aria-hidden="true"></div>
+
+    <div class="signature">
+      <h1>RIYA <span>×</span> AMNAS</h1>
+      <div class="ornament" aria-hidden="true">
+        <svg viewBox="0 0 26 24">
+          <path d="M13 22C11 19 1 13 1 7A6 6 0 0 1 13 6A6 6 0 0 1 25 7C25 13 15 19 13 22Z"/>
+        </svg>
+      </div>
+    </div>
+
+    <button id="memories" type="button" aria-label="Next memory">
+      <span class="print">
+        <span class="window">
+          <img src="assets/memories/together.webp" alt="Riya and Amnas smiling together" width="1152" height="1536">
+        </span>
+        <svg class="ink" viewBox="0 0 104 52" aria-hidden="true">
+          <path d="M5 38C24 35 43 36 60 46C52 39 26 17 37 9C43 4 50 14 51 19C56 8 67 0 71 8C76 18 55 36 51 41C63 35 79 32 99 33"/>
+        </svg>
+      </span>
+    </button>
+
+    <!-- Inert until each memory is needed. Keep the first photograph above for instant display. -->
+    <template id="reel">
+      <video src="assets/memories/wind.mp4" width="720" height="404"></video>
+      <img src="assets/memories/ride.jpeg" alt="A ride together" width="899" height="1599">
+      <video src="assets/memories/road.mp4" width="720" height="404"></video>
+      <video src="assets/memories/touch.mp4" width="512" height="910"></video>
+      <img src="assets/memories/hands.webp" alt="Our hands together across a desk" width="864" height="1536">
+      <video src="assets/memories/promise.mp4" width="478" height="850"></video>
+      <video src="assets/memories/laughter.mp4" width="720" height="404"></video>
+      <video src="assets/memories/glasses.mp4" width="512" height="910"></video>
+      <video src="assets/memories/flower.mp4" width="512" height="910"></video>
+      <video src="assets/memories/afternoon.mp4" width="720" height="404"></video>
+      <video src="assets/memories/shade.mp4" width="720" height="404"></video>
+    </template>
+
+    <audio id="score" data-track="assets/dhadak.mp3" loop preload="auto"></audio>
+    <button id="sound" type="button" aria-label="Unmute music" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M3 9H7L12 5V19L7 15H3Z"/>
+        <path class="waves" d="M16 9Q19 12 16 15M19 6Q25 12 19 18"/>
+        <path class="silent" d="M16 10L21 15M21 10L16 15"/>
+      </svg>
+    </button>
+  </main>
+</body>
+</html>

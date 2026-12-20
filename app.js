@@ -1,26 +1,151 @@
 'use strict';
-const $=id=>document.getElementById(id), stage=$('stage'), audio=$('audio');
-let mode='cover',items=[],tracks=[],trackIndex=0,index=0,playing=false,sound=true,frame=null,oldFrame=null,started=0,elapsed=0,raf=0,generation=0,revision=0,musicURL=null,saveQueue=Promise.resolve();
-function db(){return new Promise((ok,bad)=>{const r=indexedDB.open('riya-amnas-cinema',1);r.onupgradeneeded=()=>r.result.createObjectStore('media');r.onsuccess=()=>ok(r.result);r.onerror=()=>bad(r.error);});}
-async function storage(value){const d=await db();return new Promise((ok,bad)=>{const t=d.transaction('media',value===undefined?'readonly':'readwrite'),s=t.objectStore('media');let result;const r=value===undefined?s.get('current'):s.put(value,'current');r.onsuccess=()=>result=r.result;t.oncomplete=()=>{d.close();ok(result);};t.onerror=t.onabort=()=>{d.close();bad(t.error);};});}
-function save(){const snapshot={items:items.map(i=>i.file),tracks};saveQueue=saveQueue.catch(()=>{}).then(()=>storage(snapshot)).catch(()=>{$('status').textContent='Local storage unavailable; this session still works.';});}
-function kind(f){return f.type.startsWith('image/')?'image':f.type.startsWith('video/')?'video':null;}
-function ordered(files){return Array.from(files).filter(kind).sort((a,b)=>Number(!/close|stay/i.test(a.name))-Number(!/close|stay/i.test(b.name)));}
-function addItems(files){const list=ordered(files);if(!list.length)return;const existing=new Set(items.map(i=>i.file.name+'|'+i.file.size));for(const f of list){const key=f.name+'|'+f.size;if(!existing.has(key)){items.push({file:f,type:kind(f),url:URL.createObjectURL(f)});existing.add(key);}}}
-function cleanFrame(f){if(!f)return;f.querySelector('video')?.pause();f.remove();}
-function sync(){const v=frame?.querySelector('video');const volume=v?.tagName==='VIDEO'?.16:.42;if(v){v.muted=!sound;if(playing)v.play().catch(()=>{if(!playing)return;v.muted=true;v.play().catch(()=>{$('status').textContent='Video unavailable; use a compatible MP4.';});});else v.pause();}audio.volume=volume;SoftScore.volume(volume);if(playing&&sound){if(tracks.length){SoftScore.pause();if(audio.paused)audio.play().catch(()=>{$('status').textContent='Tap the sound button to enable music.';});}else{audio.pause();SoftScore.start().catch(()=>{$('status').textContent='Tap the sound button to enable music.';});}}else{audio.pause();SoftScore.pause();}}
-function show(){generation++;const token=generation;cleanFrame(oldFrame);oldFrame=frame;frame=null;if(oldFrame){oldFrame.querySelector('video')?.pause();oldFrame.classList.remove('active');const previous=oldFrame;setTimeout(()=>cleanFrame(previous),1100);}const item=mode==='cover'?(items.find(i=>i.type==='image'&&/close|stay/i.test(i.file.name))||items.find(i=>i.type==='image')):items[index];if(!item)return;const f=document.createElement('div');f.className='frame';const n=document.createElement(item.type==='video'?'video':'img');n.src=item.url;if(item.type==='video'){n.playsInline=true;n.preload='metadata';n.muted=!sound;n.onended=()=>{if(token===generation&&playing)advance();};}else n.alt='Personal memory';n.onerror=()=>{if(token===generation){$('status').textContent='This media cannot be played. Tap next.';pause();}};f.append(n);$('frames').append(f);frame=f;stage.classList.toggle('video',item.type==='video');requestAnimationFrame(()=>requestAnimationFrame(()=>{if(token===generation)f.classList.add('active');}));elapsed=0;started=performance.now();sync();buttons();}
-function buttons(){stage.classList.toggle('has-media',items.length>0);$('toggle').textContent=playing?'Ⅱ':'▶';$('toggle').setAttribute('aria-label',playing?'Pause memories':'Play memories');$('toggle').disabled=!items.length;$('next').disabled=items.length<2;$('sound').setAttribute('aria-label',sound?'Mute':'Unmute');$('sound').textContent=sound?'♪':'×';stage.classList.toggle('playing',playing);stage.classList.toggle('paused',!playing);}
-function tick(now){if(!playing)return;const v=frame?.querySelector('video');const duration=v&&Number.isFinite(v.duration)?v.duration*1000:8000;const time=v?v.currentTime*1000:elapsed+now-started;$('progress').style.width=Math.min(100,time/duration*100)+'%';if(!v&&time>=duration)advance();if(playing)raf=requestAnimationFrame(tick);}
-function play(){if(mode!=='movie'||!items.length||playing)return;playing=true;started=performance.now();if(!frame)show();sync();buttons();raf=requestAnimationFrame(tick);}
-function pause(){if(playing)elapsed+=performance.now()-started;playing=false;cancelAnimationFrame(raf);sync();buttons();}
-function advance(){if(mode!=='movie'||!items.length)return;index=(index+1)%items.length;show();}
-function loadTrack(){audio.pause();audio.removeAttribute('src');audio.load();if(musicURL)URL.revokeObjectURL(musicURL);musicURL=null;if(tracks.length){musicURL=URL.createObjectURL(tracks[trackIndex]);audio.src=musicURL;}sync();}
-function setTracks(files){tracks=Array.from(files).filter(f=>f instanceof Blob&&f.type.startsWith('audio/')).slice(0,4);trackIndex=0;loadTrack();}
-audio.addEventListener('ended',()=>{if(!tracks.length)return;trackIndex=(trackIndex+1)%tracks.length;loadTrack();});
-$('setup').onclick=$('add').onclick=()=>$('media').click();$('enter').onclick=()=>{if(!items.length){$('media').click();return;}mode='movie';stage.classList.remove('cover');stage.classList.add('movie');index=0;const first=items.findIndex(i=>i.type==='image'&&!/close|stay/i.test(i.file.name));if(first>0){const cover=items.splice(0,first);items.push(...cover);}show();play();};$('back').onclick=()=>{pause();mode='cover';stage.classList.remove('movie');stage.classList.add('cover');index=0;show();$('progress').style.width='0';};$('track').onclick=()=>$('music').click();$('toggle').onclick=()=>playing?pause():play();$('next').onclick=advance;$('sound').onclick=()=>{sound=!sound;sync();buttons();};
-$('media').onchange=()=>{revision++;const count=items.length;addItems($('media').files);$('media').value='';if(items.length>count){$('status').textContent='';if(mode==='cover'||!frame)show();save();if(mode==='movie')play();}};
-$('music').onchange=()=>{revision++;const chosen=Array.from($('music').files);$('music').value='';if(chosen.length){setTracks(chosen);save();}};
-document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
-async function restore(){try{const saved=await storage();if(revision)return;if(saved){addItems(saved.items||[]);if(saved.tracks?.length||saved.track)setTracks(saved.tracks?.length?saved.tracks:[saved.track]);}else{const cover=await new Promise((ok,bad)=>{const r=indexedDB.open('riya-amnas-portrait',1);r.onupgradeneeded=()=>r.result.createObjectStore('photos');r.onsuccess=()=>{const d=r.result,t=d.transaction('photos','readonly'),q=t.objectStore('photos').get('cover');q.onsuccess=()=>ok(q.result);q.onerror=()=>bad(q.error);t.oncomplete=()=>d.close();};r.onerror=()=>bad(r.error);});if(revision)return;if(cover instanceof Blob)addItems([new File([cover],'stay-close.jpg',{type:cover.type})]);}if(items.length)show();}catch{}buttons();}
-buttons();restore();
+
+function startMemories() {
+  const gallery = document.getElementById('memories');
+  const reel = document.getElementById('reel');
+  const paper = gallery.firstElementChild.cloneNode(true);
+  const first = paper.querySelector('img');
+  first.remove();
+  const sources = [first, ...reel.content.children];
+  const photoTime = 7500;
+  let current = gallery.firstElementChild;
+  let pending = null;
+  let retiring = null;
+  let retirementTimer;
+  let index = 0;
+  let timer;
+  let failures = 0;
+
+  function discard(frame) {
+    const video = frame.querySelector('video');
+    if (video) {
+      video.onended = video.onerror = video.onplaying = video.onwaiting = null;
+      video.pause();
+      video.removeAttribute('src');
+      video.load();
+    }
+    frame.remove();
+  }
+
+  function finishTransition() {
+    clearTimeout(retirementTimer);
+    if (retiring) discard(retiring);
+    retiring = null;
+  }
+
+  function schedule(delay) {
+    clearTimeout(timer);
+    timer = setTimeout(advance, delay);
+  }
+
+  function advance() {
+    if (document.hidden || pending) return;
+    clearTimeout(timer);
+    finishTransition();
+    index = (index + 1) % sources.length;
+    const media = sources[index].cloneNode();
+    const frame = paper.cloneNode(true);
+    const video = media instanceof HTMLVideoElement;
+    pending = frame;
+
+    if (media.width > media.height) frame.classList.add('wide');
+    else if (media.height / media.width > 1.5) frame.classList.add('tall');
+    frame.style.setProperty('--tilt', index % 2 ? '-4deg' : '5deg');
+    frame.classList.add('incoming');
+    frame.querySelector('.window').append(media);
+
+    // Keep the outgoing photo visible until a replacement has actually decoded.
+    function reveal() {
+      if (pending !== frame) return;
+      clearTimeout(timer);
+      pending = null;
+      failures = 0;
+      retiring = current;
+      current = frame;
+      retiring.querySelector('video')?.pause();
+      retiring.classList.add('outgoing');
+      retirementTimer = setTimeout(finishTransition, 1150);
+      // A cached image can load before the browser has painted its starting pose.
+      frame.getBoundingClientRect();
+      frame.classList.remove('incoming');
+      if (!video) schedule(photoTime);
+    }
+
+    function skip() {
+      if (pending !== frame && current !== frame) return;
+      if (pending === frame) {
+        pending = null;
+        discard(frame);
+      }
+      // A network outage should leave a photograph in place, not a busy retry loop.
+      failures++;
+      schedule(failures >= sources.length ? 30000 : 250);
+    }
+
+    timer = setTimeout(skip, 12000);
+    media.onerror = skip;
+    if (video) {
+      media.defaultMuted = true;
+      media.muted = true;
+      media.playsInline = true;
+      media.onplaying = () => {
+        if (pending === frame) reveal();
+        else if (current === frame && !pending) clearTimeout(timer);
+      };
+      media.onwaiting = () => {
+        if (current === frame && !pending && !document.hidden) schedule(12000);
+      };
+      media.onended = () => { if (current === frame) advance(); };
+    } else {
+      media.onload = reveal;
+    }
+    gallery.append(frame);
+    if (video) media.play().catch(skip);
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    const clip = current.querySelector('video');
+    if (document.hidden) {
+      clearTimeout(timer);
+      if (pending) {
+        discard(pending);
+        pending = null;
+        index = (index + sources.length - 1) % sources.length;
+      }
+      clip?.pause();
+    } else if (clip && !clip.ended) {
+      clip.play().catch(advance);
+    } else {
+      schedule(clip ? 0 : photoTime);
+    }
+  });
+
+  gallery.addEventListener('click', advance);
+  schedule(photoTime);
+}
+
+function addLights() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const lights = document.getElementById('lights');
+  const positions = [
+    [7, 49], [14, 26], [24, 82], [42, 44], [59, 12], [62, 83],
+    [85, 15], [93, 63], [8, 81], [27, 55], [47, 91], [53, 8],
+    [70, 31], [56, 67], [90, 86], [95, 41], [34, 11], [18, 66],
+    [71, 94], [5, 16], [79, 8], [39, 72], [62, 51], [14, 93],
+  ];
+  positions.forEach(([left, top], index) => {
+    const light = document.createElement('i');
+    if (index < 8) {
+      light.className = 'heart';
+      light.append(document.querySelector('.ornament svg').cloneNode(true));
+    }
+    light.style.left = left + '%';
+    light.style.top = top + '%';
+    light.style.animationDuration = 8 + index % 6 + 's';
+    light.style.animationDelay = -((index * 3.7 + 3) % 11) + 's';
+    lights.append(light);
+  });
+}
+
+startMemories();
+addLights();

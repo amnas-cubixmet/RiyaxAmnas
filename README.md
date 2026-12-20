@@ -1,5 +1,27 @@
-# RIYA × AMNAS — 2026
-A two-view fullscreen experience within a single static page. No scrolling, header or footer. The opening holds a single cover photo (choose the linked-arms image, named close or stay). The small play button opens a separate cinematic screen and starts animated photos and full-length video clips. Use the back icon to return to the cover. Use + to import the eight supplied private media files; the double note selects a licensed local audio track. Photos crossfade and slowly zoom; videos advance when finished. Music is ducked during video playback where browser support permits. No automatic beat detection. Media is saved locally in IndexedDB, not uploaded, and is not bundled in the public repository. Clear site data to remove local files. Browser testing and deployment verification remain outstanding. Static root, no build dependencies.
+# RIYA × AMNAS
 
-## Background music
-The default soundtrack contains four original synthesized instrumental themes (68/64/72/60 BPM) in a continuous repeating sequence, with no copyrighted recordings or external requests. Start with the opening Play gesture; soundtrack persists between movie scenes and is reduced during videos. Pause, mute or leaving the movie stops/suspends sound. The music import control accepts up to four user-licensed audio files and loops the entire playlist; imported audio replaces the default instrumentals. The defaults are not Malayalam film songs. On iOS, media-element volume control and playback are browser-dependent. No actual browser audio test is claimed.
+One full-screen, static page. The original hand-holding photograph stays behind a sequence of three photos and nine silent, inline H.264 clips. Photos advance after 7.5 seconds. Videos play through to the end. Tap the print or activate it with the keyboard to skip ahead.
+
+## Build and preview
+
+Use Node.js 20 or later. No package installation, database, browser storage or external media service is required.
+
+```sh
+node build.mjs
+python3 -m http.server 8000 --directory dist
+```
+
+Open http://localhost:8000. Vercel runs the same build and serves `dist`. The build checks script syntax and required files before copying the referenced assets.
+
+## Soundtrack
+
+Place the authorised recording at `assets/dhadak.mp3` and rebuild. Use a file cleared for public distribution. The build only connects the audio element when the file exists. Without it, the gallery runs silently and the music icon stays hidden.
+
+When enabled, one audio element loops for the entire page. Browsers that block audible autoplay can start playback on a tap, click or keypress. The speaker icon toggles mute without changing the playback position. The videos have no audio tracks.
+
+## Media
+
+- Keep the permanent background in `assets/hands.jpeg`. Its responsive crop is set in `style.css`.
+- The first photo is in the print in `index.html`. The remaining photos and clips are listed in order inside the reel template. Keep the width and height attributes in sync with each file for correct portrait and landscape sizing.
+- Keep only public media in this repository. Search indexing is discouraged, but anyone with the site or repository address can access the assets.
+- The title uses a local subset of Cormorant Garamond. Its licence is in `assets/fonts/OFL.txt`.

@@ -1,6 +1,7 @@
 .env*
 node_modules/
 .vercel/
+dist/
 private/
 media/
 *.jpg
@@ -18,3 +19,10 @@ media/
 *.ogg
 *.aac
 *.flac
+
+# Only explicitly published media belongs in this public site.
+!assets/hands.jpeg
+!assets/memories/*.jpeg
+!assets/memories/*.webp
+!assets/memories/*.mp4
+!assets/dhadak.mp3
