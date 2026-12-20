@@ -200,7 +200,7 @@ button:focus-visible {
   width: 44px;
   height: 44px;
   border: 1px solid #ffdfae66;
-  background: #30091461;
+  background: #30091499;
   border-radius: 50%;
   color: #ffe2b5;
 }
@@ -216,6 +216,7 @@ button:focus-visible {
   stroke-linecap: round;
 }
 
+#sound.audible .silent, #sound:not(.audible) .waves { display: none; }
 
 @keyframes reveal {
   from { opacity: 0; transform: translateY(12px); }

@@ -4,55 +4,91 @@ function connectSound(video) {
   const song = document.getElementById('score');
   const button = document.getElementById('sound');
   const gallery = document.getElementById('memories');
-  let songBlocked = false;
+  let videosMuted = false;
   let clipBlocked = false;
+  let songBlocked = false;
+  let lastRecovery = -Infinity;
 
   function updateButton() {
-    button.hidden = !songBlocked && !clipBlocked;
+    const needsGesture = songBlocked || clipBlocked || (song.paused && !song.error);
+    const label = needsGesture ? 'Enable sound' :
+      videosMuted ? 'Unmute video sound' : 'Mute video sound';
+    button.classList.toggle('audible', !needsGesture && !videosMuted);
+    button.setAttribute('aria-label', label);
+    button.title = label;
   }
 
+  // The soundtrack has one source and one playhead for the entire visit.
+  // A browser may interrupt it when an inline video takes audio focus.
   function playSong() {
     if (!song.paused || song.error || document.hidden) return;
-    song.play().catch(error => {
-      if (error.name === 'NotAllowedError') {
-        songBlocked = true;
-        updateButton();
-      }
+    song.play().catch(() => {
+      songBlocked = song.paused;
+      updateButton();
     });
   }
 
-  // The soundtrack file already contains the quiet mix. The video player
-  // keeps its original volume and never changes the song's playback level.
+  function recoverSong() {
+    if (song.paused && !songBlocked && !document.hidden && !song.error) {
+      // Bound retries if the operating system is holding audio focus.
+      const now = performance.now();
+      if (now - lastRecovery > 1000) {
+        lastRecovery = now;
+        playSong();
+      }
+    }
+    updateButton();
+  }
+
+  function applyVideoSound() {
+    video.muted = videosMuted || clipBlocked || video.hasAttribute('data-silent');
+    updateButton();
+  }
+
   async function playVideo() {
     const source = video.src;
     clipBlocked = false;
-    updateButton();
-    video.muted = video.hasAttribute('data-silent');
+    applyVideoSound();
     try {
       await video.play();
     } catch (error) {
       if (source !== video.src || !video.isConnected) return;
       if (error.name !== 'NotAllowedError' || video.muted) throw error;
       clipBlocked = true;
-      updateButton();
-      video.muted = true;
+      applyVideoSound();
       await video.play();
     }
   }
 
-  function gesture(event) {
+  function unlock() {
+    playSong();
     if (clipBlocked && video.isConnected && !video.ended) {
-      // The first tap should unlock this clip without skipping to the next one.
-      if (gallery.contains(event.target)) event.stopPropagation();
-      video.muted = false;
       clipBlocked = false;
+      applyVideoSound();
       if (video.paused) playVideo().catch(() => {
         clipBlocked = true;
         updateButton();
       });
     }
-    playSong();
     updateButton();
+  }
+
+  button.addEventListener('click', () => {
+    if (songBlocked || clipBlocked || (song.paused && !song.error)) {
+      unlock();
+      return;
+    }
+    videosMuted = !videosMuted;
+    applyVideoSound();
+  });
+
+  function gesture(event) {
+    if (button.contains(event.target)) return;
+    if (clipBlocked && video.isConnected && gallery.contains(event.target)) {
+      // Keep the current clip on screen when a tap unlocks its sound.
+      event.stopPropagation();
+    }
+    unlock();
   }
 
   document.addEventListener('click', gesture, true);
@@ -63,12 +99,13 @@ function connectSound(video) {
 
   for (const type of ['ended', 'emptied']) {
     video.addEventListener(type, () => {
-      if (!video.hasAttribute('src') || video.ended) {
-        clipBlocked = false;
-        updateButton();
-      }
+      if (!video.hasAttribute('src') || video.ended) clipBlocked = false;
+      recoverSong();
     });
   }
+  video.addEventListener('playing', recoverSong);
+  video.addEventListener('pause', recoverSong);
+  song.addEventListener('pause', recoverSong);
   song.addEventListener('playing', () => {
     songBlocked = false;
     updateButton();
@@ -77,6 +114,7 @@ function connectSound(video) {
     if (!document.hidden) playSong();
   });
   window.addEventListener('pageshow', playSong);
+  updateButton();
   playSong();
   return playVideo;
 }

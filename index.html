@@ -56,10 +56,11 @@
     </template>
 
     <audio id="score" src="assets/dhadak-soft.mp3" loop autoplay preload="auto"></audio>
-    <button id="sound" type="button" aria-label="Unmute sound" hidden>
+    <button id="sound" type="button" aria-label="Enable sound">
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M3 9H7L12 5V19L7 15H3Z"/>
-        <path d="M16 10L21 15M21 10L16 15"/>
+        <path class="waves" d="M16 9Q19 12 16 15M19 6Q25 12 19 18"/>
+        <path class="silent" d="M16 10L21 15M21 10L16 15"/>
       </svg>
     </button>
   </main>
