@@ -56,22 +56,26 @@ struct Rose {
         // Phyllotaxis around the receptacle. The guard petals release first.
         for(int i=0;i<count;i++){
             float t=(i+.9f)/count, seed=noise(51+i), phi=2*pi*seed;
-            float bloom=ease((time-.025f-.32f*(1-t)-.055f*seed)/(.58f+.13f*t));
+            // Guard petals begin at 2s, the whorl starts at 5s. The outer
+            // petals keep unfurling until the centre has settled at 8s.
+            float release=mix(.50f,.20f,ease((t-.28f)/.70f))+.016f*seed;
+            float finish=.8f-.085f*t*t-.027f*seed;
+            float bloom=ease((time-release)/(finish-release));
             float az=i*2.39996f+.27f*seed+.15f*bloom;
             float width=mix(2.07f,1.12f,t)*(.93f+.17f*noise(123+i));
             float rise=(noise(i+3)-.5f)*.14f;
-            float sway=.013f*sinf(time*9+phi);
+            float sway=.018f*sinf(time*10+phi)+.005f*cosf(time*22+phi);
             grid(i,70,44,[&](float u,float v){
                 float side=u*u;
                 float edge=1-sqrtf(max(.0002f,1-side));
                 float tip=powf(v,5);
-                float roll=ease((v-.70f-.075f*cosf(u*4+phi))/.28f);
+                float roll=ease((v-.72f-.071f*cosf(u*4+phi))/.27f);
                 float a=az+u*width*(.77f+.34f*sinf(v*2.2f)+.12f*(1-bloom))-.42f*v
                      +.12f*side*sinf(v*4+phi)+sway*v;
                 // A rounded bud gives way to a cupped, reflexed lip. Shorter
                 // wings tuck under the adjacent petal to build the spiral.
                 float root=.022f+.245f*t;
-                float closed=.06f+.35f*powf(t,1.35f);
+                float closed=.048f+.30f*powf(t,1.38f);
                 float open=.038f+2.08f*powf(t,1.45f);
                 float lip=mix(closed,open,bloom);
                 float bend=mix(.035f+.40f*t,.025f+.24f*t,bloom);
@@ -85,11 +89,15 @@ struct Rose {
                 z+=.09f*u*t*v+.07f*sin(3*u+phi)*v*t;
                 float wave=.5f*sinf(5*u+phi)+.23f*sinf(9*u-phi)+.11f*cosf(18*u+4*phi);
                 float frill=.54f*sin(21*u+phi)+.30f*sin(36*u-phi)+.14f*sin(57*u+phi);
-                float scale=(.13f+.87f*t)*(.5f+.65f*bloom);
+                float scale=(.15f+.85f*t)*(.32f+.85f*bloom);
                 float fold=scale*(.13f*wave*v+.024f*frill*tip+.018f*tip*sin(8*v+phi+u));
                 r+=fold+scale*roll*(.17f+.21f*wave)+sway*tip*t;
                 z+=scale*(.20f*wave*tip+.032f*frill*tip-.22f*roll*roll+.115f*roll)
                     +t*tip*sway+.003f*t*tip*sin(70*u+phi);
+                // Curl the last few millimetres under to form a rounded lip.
+                float rim=ease((v-.966f)/.034f);
+                r+=.012f*rim*scale+.006f*v*v*sinf(29*u+v*3+phi);
+                z-=.018f*rim*scale;
                 return polar(a,r,z);
             });
         }
@@ -101,7 +109,7 @@ struct Rose {
         });
         for(int k=0;k<5;k++) {
             float phi=k*2*pi/5+.55f;
-            float f=ease((time-.02f*noise(k+4))/.56f);
+            float f=ease((time-.17f-.026f*noise(k+4))/.38f);
             grid(-2,18,52,[&](float u,float v){
                 float w=.24f*powf(1-v,1.46f)*(1.f+.18f*sinf(6*v));
                 float r=.25f+.43f*v+.37f*sinf(v*pi)+.12f*v*f-.04f*u*u*(1-v);
@@ -110,14 +118,22 @@ struct Rose {
             });
         }
         for(int k=0;k<2;k++) {
-            float a=k?-.18f:3.45f;
+            float a=k?-.04f:3.36f;
             float h=k? -1.17f:-.80f;
             grid(-3,24,88,[&](float u,float v){
                 float w=.33f*powf(sinf(v*pi)+.00001f,1.06f)*(1+.032f*sinf(150*v));
                 return V{-.065f*h*h,.04f*h*h,h}
-                  +polar(a,1.64f*v,.28f*v+.22f*sin(3*v)-.09f*cosf(7*v)*v)
+                  +polar(a,1.53f*v,.42f*v+.28f*sin(3*v)-.09f*cosf(7*v)*v+.056f*v*sinf(12*time+k))
                   +polar(a+pi/2,u*w,.92f*u*w+.25f*abs(u)*w);
             });
+        }
+        // A single low-frequency breeze bends the stem and head together.
+        for(auto &point:points){
+            float h=sat((point.p.z+2.2f)/3.8f);
+            float lean=.037f*sinf(8*time-.3f)+.012f*sinf(17*time);
+            point.p.x+=sq(h)*lean*3;
+            point.p.y+=sq(h)*.045f*cosf(8*time);
+            point.n=unit(point.n+V{0,0,-.054f*h*point.n.x*sinf(8*time)});
         }
     }
 };
@@ -224,15 +240,18 @@ V color(const Vertex &p,Illum l,Camera cam,int x,int y,const vector<vector<Drop>
     float phase=noise(p.id+1)*2*pi;
     float ripple=u+.011f*sinf(5*u+3*v+phase)+.003f*sinf(21*u+v*8);
     float veins=sin(314*ripple+phase)+.55f*cosf(652*ripple)+.32f*sinf(945*ripple+phase);
-    float velvet=.018f*veins+.048f*grain+.046f*cosf(13*u+phase-2*v);
+    float striae=sin(154*ripple+2*v+phase)*sin(432*ripple+phase);
+    float velvet=.023f*veins+.055f*grain+.048f*cosf(13*u+phase-2*v)+.024f*striae;
     float lip=powf(v,10),line=powf(v,150);
-    float glow=.039f+.16f*l.sky+.83f*l.key+.26f*l.rim;
+    float transmission=(1-.55f*powf(1-v,2))*l.rim;
+    float glow=.032f+.15f*l.sky+.82f*l.key+.31f*transmission;
     float scatter=(.18f+.82f*v)*(.80f+.20f*noise(p.id+101));
     float red=glow*scatter*(1+velvet)+.07f*lip;
     float white=(.08f+.92f*l.key+.53f*l.rim)*(.038f*lip+.52f*edge+.19f*line)
                 +.06f*powf(abs(dot(n,unit(cam.z+cam.y*.6f-cam.x*.41f))),12)*l.key;
     V base={min(250.f,275*powf(red,.59f)),2+70*red*red+12*lip,9+58*red+12*lip};
-    V result=base+V{86,182,153}*(white*(1+grain*.26f))+V{37,47,26}*(l.rim*lip);
+    V result=base+V{86,182,153}*(white*(1+grain*.26f))+V{44,72,41}*(transmission*lip);
+    result=result+V{7,5,12}*(v*sq(sin(phase+u*1.7f)))+V{17,13,11}*(l.key*lip*(.5f+striae));
     for(auto d:drops[p.id]) {
         V off=p.p-d.center;
         float q=dot(off,off)/sq(d.radius);
@@ -251,14 +270,15 @@ V color(const Vertex &p,Illum l,Camera cam,int x,int y,const vector<vector<Drop>
 
 void frame(float time,int size,int samples,unsigned char* dest) {
     Rose mesh(time);
-    float f=ease(time/.97f);
-    float elevation=.24f+.90f*f;
-    float azimuth=-1.00f+.51f*time+.17f*f;
-    float span=3.24f+1.88f*ease((time+.02f)/.82f);
+    float f=ease((time-.12f)/.77f);
+    float elevation=.21f+.89f*f+.04f*time;
+    float azimuth=-1.09f+.4f*time+.21f*f;
+    float span=3.28f+1.96f*ease((time-.21f)/.48f)-.14f*ease((time-.75f)/.25f);
     Camera cam(polar(azimuth,cosf(elevation),sinf(elevation)),size,span,mix(.64f,.16f,f));
     Buffer view(mesh,cam,size);
     auto light=lighting(mesh,cam,samples);
     auto drops=dew(mesh);
+    vector<V> plate(size*size);
     for(int y=0;y<size;y++)for(int x=0;x<size;x++){
         auto pixel=view.pixels[y*size+x];
         float nx=2.f*x/size-1,ny=2.f*y/size-1;
@@ -276,6 +296,29 @@ void frame(float time,int size,int samples,unsigned char* dest) {
             rgb=color(p,lum,cam,x,y,drops);
             float fade=ease((1-abs(ny))*7)*ease((1-abs(nx))*7);
             rgb=backdrop*(1-fade)+rgb*fade;
+        }
+        plate[y*size+x]=rgb;
+    }
+
+    // A moving focal plane follows the tip of the bud into the open spiral.
+    // Sample a circular aperture to soften the rear petals and the leaves.
+    V disk[24];
+    for(int j=0;j<24;j++)disk[j]=polar(j*2.39996f,sqrtf((j+.5f)/24),0);
+    float focal=mix(.76f,1.31f,f);
+    for(int y=0;y<size;y++)for(int x=0;x<size;x++){
+        int i=y*size+x;
+        V rgb=plate[i];
+        float depth=view.pixels[i].depth;
+        float radius=depth< -20?0:min(9.f,max(0.f,abs(focal-depth)-.19f)*4.7f)*size/1440;
+        if(radius>.65f) {
+            float total=1;
+            for(auto ray:disk){
+                int k=clamp(y+int(roundf(ray.y*radius)),0,size-1)*size
+                     +clamp(x+int(roundf(ray.x*radius)),0,size-1);
+                if(view.pixels[k].depth>depth+.15f)continue;
+                rgb=rgb+plate[k];total++;
+            }
+            rgb=rgb*(1/total);
         }
         for(float c:{rgb.x,rgb.y,rgb.z})*dest++=(unsigned char)clamp(c+.5f,0.f,255.f);
     }

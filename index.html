@@ -7,42 +7,75 @@
   <meta name="robots" content="noindex,nofollow">
   <title>RIYA × AMNAS</title>
   <link rel="icon" type="image/svg+xml" href="assets/heart.svg">
-  <link rel="preload" as="image" href="assets/bud.webp" fetchpriority="high">
+  <link rel="preload" as="font" href="assets/fonts/italic.woff2" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="invitation.css">
   <script src="music.js" defer fetchpriority="high"></script>
   <script src="app.js" defer fetchpriority="high"></script>
   <link rel="preload" as="font" href="assets/fonts/cormorant.woff2" type="font/woff2" crossorigin>
   <link rel="preload" as="font" href="assets/fonts/malayalam.woff2" type="font/woff2" crossorigin>
 </head>
 <body>
-  <audio id="score" src="assets/dhadak-soft.mp3" loop autoplay preload="auto"></audio>
-  <main id="cinema" data-screen="loading" data-scene="bloom">
+  <audio id="score" src="assets/dhadak.mp3" loop preload="auto"></audio>
+  <main id="cinema" data-screen="invite" data-scene="welcome">
+    <button id="invitation" type="button" aria-label="Touch to Begin">
+      <picture>
+        <source media="(orientation: portrait)" srcset="assets/silk-tall.webp">
+        <img width="1920" height="1080" src="assets/silk-wide.webp" fetchpriority="high" alt="">
+      </picture>
+      <span class="invitation-art" aria-hidden="true">
+        <span class="seal">
+          <span class="orbit"></span><span class="orbit"></span>
+          <svg class="finger" viewBox="0 0 100 110" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round">
+            <path d="M20 19C39 1 68 3 85 23M8 46C9 39 11 33 15 27M92 50C92 42 91 36 89 32"/>
+            <path d="M6 64C17 53 9 43 24 27C39 11 61 12 75 24M81 31C91 46 78 62 94 72"/>
+            <path d="M9 73C25 60 17 50 26 36M32 29C49 15 78 25 77 50C76 67 83 75 89 79"/>
+            <path d="M15 80C32 66 26 51 32 41C40 26 61 28 68 44M69 51C68 68 74 80 83 86"/>
+            <path d="M20 87C25 82 28 78 31 73M35 65C37 54 33 40 50 40C62 40 60 54 62 64M64 73C67 82 72 88 77 92"/>
+            <path d="M27 93C51 67 39 48 49 48C55 48 49 78 69 97"/>
+            <path d="M35 98C43 88 47 78 49 65M51 76C53 87 58 95 62 101M43 101L49 89L54 102"/>
+          </svg>
+          <svg class="answer" viewBox="0 0 100 96" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round">
+            <path pathLength="1" d="M50 83C38 70 7 53 7 30C7 7 38 1 50 24C62 1 93 7 93 30C93 53 62 70 50 83Z"/>
+          </svg>
+          <span class="jewel"></span><span class="jewel"></span>
+          <svg class="pointer" viewBox="0 0 88 98" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2">
+            <path d="M72 88C87 47 59 17 14 18M32 5Q24 13 11 18L31 32"/>
+          </svg>
+        </span>
+        <span class="call">Touch to <em>Begin</em></span>
+        <span class="flourish">
+          <svg viewBox="0 0 32 28"><path d="M16 26C11 20 1 15 1 8C1-1 12-2 16 6C20-2 31-1 31 8C31 15 21 21 16 26Z"/></svg>
+        </span>
+      </span>
+    </button>
     <div id="bloom" aria-hidden="true">
       <div class="rose">
-        <video src="assets/bloom.mp4" width="1008" height="1008" preload="auto" muted playsinline
+        <video src="assets/bloom.mp4" width="1152" height="1152" preload="auto" muted playsinline
                disablepictureinpicture disableremoteplayback></video>
       </div>
       <div class="motes"></div>
       <template id="animation">
-        <img src="assets/bloom.webp" width="448" height="448" alt="">
+        <img src="assets/bloom.webp" width="512" height="512" alt="">
       </template>
     </div>
     <img class="backdrop" src="assets/hands.jpeg" alt="Riya and Amnas holding hands"
          width="1086" height="1448" decoding="async">
     <div class="veil"></div>
     <div id="lights" aria-hidden="true"></div>
+    <div id="petals" aria-hidden="true"></div>
 
     <div id="intro">
       <div class="titles">
         <div class="phrase" data-cue="names">
-          <p class="names" aria-hidden="true"><span>RIYA</span> <b>×</b> <span>AMNAS</span></p>
+          <p class="names"><span>RIYA</span> <b>×</b> <span>AMNAS</span></p>
           <div class="ornament" aria-hidden="true"><i></i></div>
         </div>
         <p class="phrase line" data-cue="walk" lang="ml">നിന്റെ കൈ പിടിക്കുമ്പോൾ…</p>
         <p class="phrase line" data-cue="wish" lang="ml">വഴി കുറച്ചുകൂടി നീണ്ടിരുന്നെങ്കിൽ<br>എന്ന് തോന്നും.</p>
         <p class="phrase line" data-cue="future" lang="ml">ഇനിയുള്ള വഴികളിലും…</p>
         <div class="phrase" data-cue="finale">
-          <p class="names" aria-hidden="true"><span>RIYA</span> <b>×</b> <span>AMNAS</span></p>
+          <p class="names"><span>RIYA</span> <b>×</b> <span>AMNAS</span></p>
           <p class="promise" lang="ml">നിന്റെ കൈ എന്റെ കൈയിൽ.</p>
         </div>
       </div>
@@ -53,27 +86,27 @@
       <div class="ornament" aria-hidden="true"><i></i></div>
     </div>
 
-    <button id="photos" class="stage" type="button" aria-label="Next photograph" disabled>
+    <div id="photos" class="stage" aria-hidden="true">
       <span class="print" data-slot="front">
         <span class="window">
           <img src="assets/memories/together.webp" alt="Riya and Amnas smiling together" width="1152" height="1536" decoding="async">
         </span>
         <span class="caption" lang="ml">നമ്മൾ</span>
       </span>
-      <span class="print" data-slot="right">
+      <span class="print narrow" data-slot="right">
         <span class="window">
           <img src="assets/memories/ride.jpeg" alt="Our scooter ride, reflected in the mirror" width="899" height="1599" decoding="async">
         </span>
         <span class="caption" lang="ml">ഒരേ വഴിയിൽ</span>
       </span>
-      <span class="print" data-slot="left">
+      <span class="print narrow" data-slot="left">
         <span class="window">
           <img src="assets/memories/hands.webp" alt="Our hands together across a desk" width="864" height="1536" decoding="async">
         </span>
         <span class="caption" lang="ml">കൈകോർത്ത്</span>
       </span>
-    </button>
-    <button id="films" class="stage" type="button" aria-label="Next video" disabled></button>
+    </div>
+    <div id="films" class="stage" aria-hidden="true"></div>
 
     <template id="ink">
       <svg class="ink" viewBox="0 0 104 52" aria-hidden="true">
@@ -82,15 +115,15 @@
     </template>
     <!-- Template content is inert until the film player requests one clip. -->
     <template id="reel">
-      <video src="assets/memories/wind.mp4" width="720" height="404" muted playsinline></video>
-      <video src="assets/memories/road.mp4" width="720" height="404" muted playsinline></video>
-      <video src="assets/memories/touch.mp4" width="512" height="910" muted playsinline></video>
-      <video src="assets/memories/promise.mp4" width="478" height="850" muted playsinline></video>
-      <video src="assets/memories/laughter.mp4" width="720" height="404" muted playsinline></video>
-      <video src="assets/memories/glasses.mp4" width="512" height="910" muted playsinline></video>
-      <video src="assets/memories/flower.mp4" width="512" height="910" muted playsinline></video>
-      <video src="assets/memories/afternoon.mp4" width="720" height="404" muted playsinline></video>
-      <video src="assets/memories/shade.mp4" width="720" height="404" muted playsinline></video>
+      <video src="assets/memories/wind.mp4" width="720" height="404" playsinline preload="none"></video>
+      <video src="assets/memories/road.mp4" width="720" height="404" playsinline preload="none"></video>
+      <video src="assets/memories/touch.mp4" width="512" height="910" playsinline preload="none"></video>
+      <video src="assets/memories/promise.mp4" width="478" height="850" playsinline preload="none"></video>
+      <video src="assets/memories/laughter.mp4" width="720" height="404" playsinline preload="none"></video>
+      <video src="assets/memories/glasses.mp4" data-silent width="512" height="910" playsinline preload="none"></video>
+      <video src="assets/memories/flower.mp4" width="512" height="910" playsinline preload="none"></video>
+      <video src="assets/memories/afternoon.mp4" width="720" height="404" playsinline preload="none"></video>
+      <video src="assets/memories/shade.mp4" width="720" height="404" playsinline preload="none"></video>
     </template>
 
     <template id="heart">
@@ -98,12 +131,18 @@
         <path d="M13 22C11 19 1 13 1 7A6 6 0 0 1 13 6A6 6 0 0 1 25 7C25 13 15 19 13 22Z"/>
       </svg>
     </template>
-    <button id="beginning" class="glass" type="button" hidden>2025</button>
-    <div id="modes" class="glass" role="group" aria-label="Memory playback" hidden>
-      <button type="button" data-mode="auto" aria-pressed="true">Auto</button>
-      <button type="button" data-mode="photos" aria-pressed="false">Photos</button>
-      <button type="button" data-mode="videos" aria-pressed="false">Videos</button>
-    </div>
+    <template id="petal">
+      <svg viewBox="0 0 90 80" aria-hidden="true">
+        <defs>
+          <radialGradient id="silk" cx=".2" cy=".9" r="1">
+            <stop stop-color="#4a0417"/><stop offset=".55" stop-color="#a80d32"/>
+            <stop offset=".91" stop-color="#eb3e56"/><stop offset="1" stop-color="#ff9095"/>
+          </radialGradient>
+        </defs>
+        <path fill="url(#silk)" d="M5 31C17 1 30 9 51 6Q72 2 84 24C67 24 70 57 35 74C10 68 1 49 5 31Z"/>
+        <path fill="#710621" d="M35 74C63 57 54 16 84 24Q72 27 69 43Q61 68 35 74Z"/>
+      </svg>
+    </template>
   </main>
 </body>
 </html>

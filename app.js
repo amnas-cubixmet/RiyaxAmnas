@@ -2,25 +2,47 @@
 
 const cinema = document.getElementById('cinema');
 const intro = document.getElementById('intro');
-const beginning = document.getElementById('beginning');
-const modes = document.getElementById('modes');
+const invitation = document.getElementById('invitation');
+const bloom = document.getElementById('bloom');
+const soundtrack = createSoundtrack(document.getElementById('score'));
 const photos = document.getElementById('photos');
 const prints = [...photos.querySelectorAll('.print')];
 const films = document.getElementById('films');
 const clips = [...document.getElementById('reel').content.children];
-const photoTime = 5000;
-let mode = 'auto';
-let photoIndex = 0;
-let photoTimer;
-let currentFilm;
-let filmTimer;
+
+const lightDevice = (navigator.deviceMemory || 8) <= 4 || (navigator.hardwareConcurrency || 8) <= 4 ||
+  navigator.connection?.saveData;
+const state = { hiddenAt: document.hidden ? performance.now() : null, suspended: 0,
+  active: null, queued: null, pending: null };
+const clock = () => (state.hiddenAt ?? performance.now()) - state.suspended;
+
+// A single pending scene cue counts only time in the foreground.
+function schedule(ms, run) {
+  clearTimeout(state.pending?.timer);
+  const cue = { at: clock() + ms, run };
+  state.pending = cue;
+  function check() {
+    if (state.pending !== cue || state.hiddenAt !== null || document.hidden) return;
+    const remaining = cue.at - clock();
+    if (remaining > 0) cue.timer = setTimeout(check, Math.ceil(remaining));
+    else {
+      state.pending = null;
+      run();
+    }
+  }
+  cue.check = check;
+  check();
+}
 
 function addDetails() {
   const ink = document.getElementById('ink').content;
   for (const print of prints) print.querySelector('.caption').append(ink.cloneNode(true));
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (lightDevice) cinema.classList.add('light');
   const lights = document.getElementById('lights');
   const motes = document.querySelector('.motes');
+  const dust = document.createElement('span');
+  dust.className = 'dust';
+  invitation.append(dust);
   const heartShape = document.getElementById('heart').content;
   const positions = [
     [7, 49], [14, 26], [24, 82], [42, 44], [60, 15], [64, 81],
@@ -29,7 +51,7 @@ function addDetails() {
     [71, 94], [5, 19], [73, 10], [39, 72], [62, 51], [14, 93],
     [33, 35], [79, 69], [24, 16], [56, 38], [86, 35], [9, 63],
   ];
-  positions.forEach(([left, top], i) => {
+  positions.slice(0, lightDevice ? 13 : positions.length).forEach(([left, top], i) => {
     const light = document.createElement('i');
     const heart = i < 8;
     if (heart) {
@@ -48,269 +70,310 @@ function addDetails() {
     const size = (i + 1) % 7 === 0 ? 92 : (i + 1) % 4 === 0 ? 13 : 2;
     mote.style.setProperty('--size', size + (i % 3) + 'px');
     motes.append(mote);
+    dust.append(mote.cloneNode());
   });
+  const petals = document.getElementById('petals');
+  const shape = document.getElementById('petal').content;
+  [6, 89, 24, 78, 96, 15, 67, 33, 3, 85].slice(0, lightDevice ? 4 : 10).forEach((left, i) => {
+    const petal = document.createElement('i');
+    petal.append(shape.cloneNode(true));
+    const id = 'petal-' + i;
+    petal.querySelector('radialGradient').id = id;
+    petal.querySelector('path').setAttribute('fill', 'url(#' + id + ')');
+    petal.style.setProperty('--left', left + '%');
+    petal.style.setProperty('--rest', (i * 31 + 7) % 91 + '%');
+    petal.style.setProperty('--width', 'clamp(16px, ' + (1.6 + i % 3) + 'vw, ' + (21 + 12 * (i % 3)) + 'px)');
+    petal.style.setProperty('--period', (14 + i % 6) + 's');
+    petal.style.setProperty('--delay', -((.14 + (i * .39) % .83) * (14 + i % 6)) + 's');
+    petals.append(petal);
+  });
+}
+
+// Keep Malayalam combining marks and conjuncts in the same reveal unit.
+// On older engines, reveal intact words rather than breaking a glyph.
+function letter(text) {
+  const segmenter = typeof Intl.Segmenter === 'function'
+    ? new Intl.Segmenter(text.lang || 'en', { granularity: 'grapheme' }) : null;
+  const walker = document.createTreeWalker(text, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  const glyphs = [];
+  text.setAttribute('aria-label', text.textContent.trim());
+  for (const node of nodes) {
+    const fragment = document.createDocumentFragment();
+    for (const word of node.data.split(/(\s+)/)) {
+      if (!word.trim()) { fragment.append(word); continue; }
+      const group = document.createElement('span');
+      group.className = 'word';
+      group.setAttribute('aria-hidden', 'true');
+      const parts = segmenter ? Array.from(segmenter.segment(word), p => p.segment) : [word];
+      for (const part of parts) {
+        const glyph = document.createElement('span');
+        glyph.className = 'glyph';
+        glyph.textContent = part;
+        group.append(glyph);
+        glyphs.push(glyph);
+      }
+      fragment.append(group);
+    }
+    node.replaceWith(fragment);
+  }
+  glyphs.forEach((glyph, i) => glyph.style.animationDelay =
+    (i * Math.min(98, 1450 / glyphs.length) + (text.classList.contains('promise') ? 1150 : 120)) + 'ms');
+}
+
+function lightCue() {
+  const veil = document.querySelector('.veil');
+  if (!veil.animate) return;
+  veil.getAnimations?.().forEach(effect => effect.cancel());
+  veil.animate([{ opacity: 1 }, { opacity: .84, offset: .24 }, { opacity: 1 }], {
+    duration: 1550, easing: 'ease-in-out'
+  });
+}
+
+function beginBloom() {
+  cinema.dataset.screen = 'loading';
+  cinema.dataset.scene = 'bloom';
+  invitation.inert = true;
+  setTimeout(() => invitation.remove(), 1200);
+  const start = clock();
+  const surface = bloom.querySelector('.rose');
+  const video = surface.querySelector('video');
+  function fallback() {
+    if (!video.isConnected || clock() - start >= 10000) return;
+    const animation = document.getElementById('animation').content.querySelector('img').cloneNode();
+    animation.onload = () => animation.classList.add('ready');
+    surface.replaceChildren(animation);
+  }
+  video.muted = true;
+  video.onerror = fallback;
+  // A stalled media request may never reject the play promise.
+  const waitForFrame = setTimeout(() => {
+    if (!video.classList.contains('ready') && !document.hidden) fallback();
+  }, 1400);
+  video.addEventListener('playing', () => {
+    clearTimeout(waitForFrame);
+    const elapsed = Math.min(9.95, (clock() - start) / 1000);
+    if (elapsed > 2) video.currentTime = elapsed;
+    else if (elapsed > .10) video.playbackRate = 10 / (10 - elapsed);
+    video.classList.add('ready');
+  }, { once: true });
+  video.play().catch(fallback);
+  schedule(10000 - (clock() - start), () => {
+    clearTimeout(waitForFrame);
+    cinema.dataset.screen = 'intro';
+    setTimeout(() => { bloom.remove(); document.getElementById('petals').remove(); }, 1300);
+    showLine(0);
+  });
+}
+
+const story = [
+  ['names', 5200], ['walk', 4500], ['wish', 5200],
+  ['future', 4150], ['preview', 8000], ['finale', 5700]
+];
+
+function showLine(index) {
+  intro.querySelector('.active')?.classList.remove('active');
+  if (index === story.length) {
+    intro.remove();
+    cinema.dataset.screen = 'memories';
+    showPhoto(0);
+    return;
+  }
+  const [scene, length] = story[index];
+  const duration = soundtrack.onBeat(length);
+  cinema.dataset.scene = scene;
+  const phrase = intro.querySelector('[data-cue="' + scene + '"]');
+  if (phrase) {
+    phrase.style.setProperty('--duration', duration + 'ms');
+    phrase.classList.add('active');
+  } else {
+    photos.style.setProperty('--duration', duration + 'ms');
+  }
+  lightCue();
+  schedule(duration, () => showLine(index + 1));
 }
 
 function showStage(name) {
   cinema.dataset.scene = name;
-  photos.disabled = name !== 'photos';
-  films.disabled = name !== 'videos';
+  photos.setAttribute('aria-hidden', String(name !== 'photos'));
+  films.setAttribute('aria-hidden', String(name !== 'videos'));
 }
 
 function showPhoto(index) {
-  clearTimeout(photoTimer);
-  const first = photos.disabled;
-  if (first) {
-    stopFilms();
+  if (index === 0) {
+    retire(state.active);
+    state.active = null;
     showStage('photos');
   }
   prints.forEach((print, i) => {
     const slot = (i - index + prints.length) % prints.length;
-    print.classList.toggle('leaving', !first && i === photoIndex && index !== i);
+    print.classList.toggle('leaving', index !== 0 && print.dataset.slot === 'front');
     print.dataset.slot = ['front', 'right', 'left'][slot];
     print.setAttribute('aria-hidden', String(i !== index));
   });
-  photoIndex = index;
-  photoTimer = setTimeout(advancePhoto, photoTime);
+  lightCue();
+  const last = index === prints.length - 1;
+  if (last) preload(0);
+  schedule(soundtrack.onBeat(5000), () => last ? playNext() : showPhoto(index + 1));
 }
 
-function advancePhoto() {
-  if (photos.disabled || document.hidden) return;
-  const next = (photoIndex + 1) % prints.length;
-  if (!next && mode === 'auto') showFilm(0);
-  else showPhoto(next);
-}
-
-function release(frame) {
-  const video = frame.querySelector('video');
-  video.onplaying = video.onwaiting = video.onerror = video.onended = null;
-  video.pause();
-  video.removeAttribute('src');
-  video.load();
-  frame.remove();
-}
-
-// Retain the last picture through the dissolve, then free its decoder.
-function retire(frame) {
-  frame.querySelector('video').pause();
-  frame.classList.remove('playing', 'blocked');
-  frame.classList.add('retiring');
-  setTimeout(() => release(frame), 800);
-}
-
-function stopFilms() {
-  clearTimeout(filmTimer);
-  currentFilm = null;
-  for (const frame of films.querySelectorAll('.frame:not(.retiring)')) retire(frame);
-}
-
-function advanceFilm() {
-  if (!currentFilm || document.hidden) return;
-  const next = (currentFilm.index + 1) % clips.length;
-  if (!next && mode === 'auto') showPhoto(0);
-  else showFilm(next);
-}
-
-function showFilm(index) {
-  clearTimeout(photoTimer);
-  clearTimeout(filmTimer);
-  if (currentFilm) {
-    currentFilm.video.pause();
-    if (!currentFilm.frame.classList.contains('playing')) release(currentFilm.frame);
-  }
-  const frame = document.createElement('span');
+// Load just the next clip, keeping the previous still visible until the
+// new decoder has produced a frame. No timers guess how long a clip is.
+function preload(index) {
+  const frame = document.createElement('div');
   const video = clips[index].cloneNode();
-  const film = { frame, video, index };
-  currentFilm = film;
+  const clip = { frame, video, index, controller: new AbortController() };
   frame.className = video.height > video.width ? 'frame portrait' : 'frame';
-  video.defaultMuted = true;
-  video.muted = true;
+  video.muted = false;
   video.playsInline = true;
   video.disablePictureInPicture = true;
+  video.disableRemotePlayback = true;
   video.preload = 'auto';
-
-  function reveal() {
-    if (currentFilm !== film) return;
-    clearTimeout(filmTimer);
-    for (const old of films.querySelectorAll('.playing')) {
-      if (old !== frame) retire(old);
-    }
-    frame.classList.remove('blocked');
-    frame.classList.add('playing');
-    films.setAttribute('aria-label', 'Next video');
-  }
-
-  function watch(delay) {
-    if (currentFilm !== film || document.hidden) return;
-    clearTimeout(filmTimer);
-    filmTimer = setTimeout(advanceFilm, delay);
-  }
-
-  film.play = () => {
-    if (document.hidden || currentFilm !== film) return;
-    watch(15000);
-    video.play().catch(error => {
-      if (currentFilm !== film || document.hidden) return;
-      if (error.name === 'NotAllowedError') {
-        reveal();
-        frame.classList.add('blocked');
-        films.setAttribute('aria-label', 'Play video');
-      } else {
-        watch(600);
-      }
-    });
-  };
-  video.onplaying = reveal;
-  video.onwaiting = () => watch(15000);
-  video.onerror = () => watch(600);
-  video.onended = () => { if (currentFilm === film) advanceFilm(); };
   frame.append(video);
-  films.append(frame);
-  showStage('videos');
-  film.play();
+  state.queued = clip;
+  video.load();
+  soundtrack.prepare(clip);
 }
 
-photos.addEventListener('click', advancePhoto);
-films.addEventListener('click', () => {
-  if (currentFilm?.frame.classList.contains('blocked')) currentFilm.play();
-  else advanceFilm();
-});
-
-modes.addEventListener('click', event => {
-  const selected = event.target.closest('[data-mode]');
-  if (!selected || mode === selected.dataset.mode) return;
-  mode = selected.dataset.mode;
-  for (const button of modes.children) {
-    button.setAttribute('aria-pressed', String(button === selected));
-  }
-  if (mode === 'videos') {
-    if (films.disabled) showFilm(0);
-  } else if (mode === 'auto' || photos.disabled) {
-    showPhoto(0);
-  }
-});
-
-document.addEventListener('visibilitychange', () => {
-  if (cinema.dataset.screen !== 'memories') return;
-  clearTimeout(photoTimer);
-  clearTimeout(filmTimer);
-  if (document.hidden) {
-    currentFilm?.video.pause();
-  } else if (!photos.disabled) {
-    photoTimer = setTimeout(advancePhoto, photoTime);
-  } else if (currentFilm?.video.ended) {
-    advanceFilm();
-  } else {
-    currentFilm?.play();
-  }
-});
-
-// The first frame is also the stage background, so a slow connection or a
-// blocked autoplay never exposes a blank video element or a native play button.
-function playBloom(stage, elapsed) {
-  const surface = stage.querySelector('.rose');
-  const source = document.getElementById('animation').content;
-  const video = surface.querySelector('video');
-  video.muted = video.defaultMuted = video.playsInline = true;
-
-  function fallback() {
-    if (!video.isConnected || elapsed() >= 10000) return;
-    const animation = source.querySelector('img').cloneNode();
-    animation.onload = () => animation.classList.add('ready');
-    surface.replaceChildren(animation);
-  }
-  video.onerror = fallback;
-  video.addEventListener('playing', () => {
-    // Allow a short buffering delay without jumping over the closed bud.
-    // A mid-opening refresh can resume directly at the saved position.
-    const time = Math.min(9.94, elapsed() / 1000);
-    if (time - video.currentTime > 3) video.currentTime = time;
-    else if (time - video.currentTime > .25) video.playbackRate = (10 - video.currentTime) / (10 - time);
-    video.classList.add('ready');
-  }, { once: true });
-  video.play().catch(fallback);
+function retire(clip) {
+  if (!clip) return;
+  clip.controller.abort();
+  const { frame, video } = clip;
+  video.pause();
+  clip.mediaNode?.disconnect();
+  clip.level?.disconnect();
+  clip.buffer = null;
+  clip.decoding = null;
+  frame.classList.remove('playing');
+  frame.classList.add('retiring');
+  setTimeout(() => {
+    video.removeAttribute('src');
+    video.load();
+    frame.remove();
+  }, 900);
 }
 
-function startCinema() {
-  const stage = document.getElementById('bloom');
-  const key = 'riya-amnas.opening';
-  const origin = performance.timeOrigin || Date.now() - performance.now();
-  // Navigation timing includes DNS, connection setup and HTML download.
-  // Start the first visit when the opening is ready to render instead.
-  const readyAt = origin + performance.now();
-  let openedAt = readyAt;
-  let entered = false;
-  try {
-    const saved = sessionStorage.getItem(key);
-    entered = saved === 'memories';
-    const time = Number(saved);
-    if (time > 0 && time <= readyAt) openedAt = time;
-    else if (!entered) sessionStorage.setItem(key, String(readyAt));
-  } catch {
-    // Without session storage, this document has its own opening clock.
-  }
-  const elapsed = () => origin - openedAt + performance.now();
-  let timer;
-
-  function begin() {
-    if (cinema.dataset.screen === 'memories') return;
-    try { sessionStorage.setItem(key, 'memories'); } catch {}
-    clearTimeout(timer);
-    document.removeEventListener('visibilitychange', cue);
-    const focused = document.activeElement === beginning;
-    if (cinema.dataset.scene === 'preview') {
-      photos.classList.add('gather');
-      setTimeout(() => photos.classList.remove('gather'), 1100);
+function playNext() {
+  const clip = state.queued;
+  if (!clip) return;
+  state.queued = null;
+  const { video, frame, index, controller } = clip;
+  const previous = state.active;
+  state.active = clip;
+  const events = { signal: controller.signal };
+  const last = index === clips.length - 1;
+  let shown = false;
+  let done = false;
+  function advance() {
+    if (done || state.active !== clip) return;
+    done = true;
+    clearTimeout(state.pending?.timer);
+    state.pending = null;
+    soundtrack.stopClip();
+    if (!shown) retire(previous);
+    if (last) showPhoto(0);
+    else {
+      if (!state.queued) preload(index + 1);
+      playNext();
     }
-    beginning.hidden = true;
-    modes.hidden = false;
-    intro.setAttribute('aria-hidden', 'true');
-    cinema.dataset.screen = 'memories';
-    showPhoto(0);
-    if (focused) modes.firstElementChild.focus({ preventScroll: true });
   }
-
-  // Absolute milliseconds from opening. Keep the existing 35-second main
-  // sequence after the rose, with an optional early entry at 30 seconds.
-  const timeline = [
-    [0, 'bloom'], [10000, 'names'], [15500, 'walk'], [20500, 'wish'],
-    [25500, 'future'], [30000, 'preview'], [38000, 'finale'], [45000, 'memories'],
-  ];
-  function cue() {
-    clearTimeout(timer);
-    const now = elapsed();
-    const next = timeline.findIndex(([time]) => time > now);
-    if (now >= 10000 && cinema.dataset.screen === 'loading') {
-      cinema.dataset.screen = 'intro';
-      if (now >= 11150) stage.remove();
-      else setTimeout(() => stage.remove(), 1200);
+  function watch(stalled = 0) {
+    if (done) return;
+    // On some decoders the last audio packet precedes the last video
+    // frame and no ended event arrives. Never skip a moving picture.
+    const position = video.currentTime;
+    schedule(2000, () => {
+      if (video.ended) return advance();
+      if (Math.abs(video.currentTime - position) > .01) return watch();
+      if ((position > 0 && video.duration - position < 2) || stalled >= 9) advance();
+      else watch(stalled + 1);
+    });
+  }
+  function playing() {
+    if (state.active !== clip || done || document.hidden) return;
+    clearTimeout(state.pending?.timer);
+    state.pending = null;
+    soundtrack.mix(clip);
+    soundtrack.syncTrack(clip);
+    watch();
+    if (shown) return;
+    shown = true;
+    showStage('videos');
+    frame.classList.add('playing');
+    retire(previous);
+    if (!last) preload(index + 1);
+  }
+  video.addEventListener('playing', playing, events);
+  video.addEventListener('ended', advance, events);
+  video.addEventListener('waiting', () => {
+    soundtrack.stopClip();
+    watch();
+  }, events);
+  video.addEventListener('error', advance, events);
+  video.addEventListener('pause', () => {
+    if (!done && state.hiddenAt === null && !document.hidden && !video.ended) {
+      soundtrack.stopClip();
+      schedule(400, clip.play);
     }
-    if (next === -1) return begin();
-    const [from, scene] = timeline[next - 1];
-    const [to] = timeline[next];
-    beginning.hidden = now < 30000;
-    if (cinema.dataset.scene !== scene) {
-      cinema.dataset.scene = scene;
-      intro.querySelector('.active')?.classList.remove('active');
-      const phrase = intro.querySelector('[data-cue="' + scene + '"]');
-      if (phrase) {
-        phrase.style.setProperty('--duration', (to - from) + 'ms');
-        phrase.style.animationDelay = (from - now) + 'ms';
-        phrase.classList.add('active');
+  }, events);
+  clip.play = async () => {
+    if (state.hiddenAt !== null || document.hidden || done || state.active !== clip) return;
+    if (video.ended || video.error) return advance();
+    watch();
+    try {
+      await video.play();
+    } catch (error) {
+      if (state.hiddenAt !== null || document.hidden || done) return;
+      if (error.name !== 'NotAllowedError' || video.muted) return advance();
+      // Some WebKit policies permit only muted inline pictures. Send the
+      // clip's original audio through the context unlocked by the first tap.
+      video.muted = true;
+      try {
+        await soundtrack.separateTrack(clip);
+      } catch {
+        if (!done && !controller.signal.aborted) video.muted = false;
       }
+      if (state.hiddenAt !== null || document.hidden || done || controller.signal.aborted) return;
+      video.play().catch(advance);
     }
-    timer = setTimeout(cue, Math.max(0, Math.ceil(to - elapsed())));
-  }
-
-  if (entered) {
-    stage.remove();
-    return begin();
-  }
-  beginning.addEventListener('click', begin, { once: true });
-  document.addEventListener('visibilitychange', cue);
-  if (elapsed() < 10000) playBloom(stage, elapsed);
-  cue();
+  };
+  films.append(frame);
+  soundtrack.attach(clip);
+  clip.play();
 }
+
+function suspend() {
+  if (state.hiddenAt !== null) return;
+  state.hiddenAt = performance.now();
+  cinema.classList.add('suspended');
+  clearTimeout(state.pending?.timer);
+  soundtrack.pause();
+  if (cinema.dataset.screen === 'loading') bloom.querySelector('video')?.pause();
+  state.active?.video.pause();
+}
+
+function resume() {
+  if (state.hiddenAt === null || document.hidden) return;
+  state.suspended += performance.now() - state.hiddenAt;
+  state.hiddenAt = null;
+  cinema.classList.remove('suspended');
+  soundtrack.resume();
+  if (cinema.dataset.screen === 'loading') bloom.querySelector('video')?.play().catch(() => {});
+  if (state.active) state.active.play();
+  else state.pending?.check();
+}
+
+document.addEventListener('visibilitychange', () => document.hidden ? suspend() : resume());
+window.addEventListener('pagehide', suspend);
+window.addEventListener('pageshow', resume);
 
 addDetails();
-startCinema();
+intro.querySelectorAll('.names, .line, .promise').forEach(letter);
+const invitedAt = clock();
+invitation.addEventListener('click', () => {
+  soundtrack.start();
+  invitation.classList.add('accepted');
+  invitation.setAttribute('aria-disabled', 'true');
+  schedule(Math.max(0, 15000 - (clock() - invitedAt)), beginBloom);
+}, { once: true });

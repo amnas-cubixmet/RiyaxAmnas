@@ -12,7 +12,7 @@
 :root {
   --ivory: #fff9ec;
   --gold: #ffdfaa;
-  --wine: #701833;
+  touch-action: manipulation;
   --ease: cubic-bezier(.22,.68,.2,1);
   --vh: 1vh;
 }
@@ -59,7 +59,14 @@ body {
   transition: opacity 1.15s ease-in-out;
 }
 #cinema:not([data-screen="loading"]) #bloom { opacity: 0; }
-[data-screen="loading"] > :not(#bloom) { visibility: hidden; }
+[data-screen="invite"] .backdrop, [data-screen="invite"] .veil { visibility: hidden; }
+[data-screen="invite"] .motes,
+:is([data-screen="loading"],[data-screen="invite"]) #lights { display: none; }
+[data-screen="loading"] .rose { animation: budRise 2s var(--ease) both; }
+@keyframes budRise {
+  from { opacity: .15; transform: translate(-50%,-47%) scale(.94); }
+  to { opacity: 1; transform: translate(-50%,-50%); }
+}
 .rose {
   position: absolute;
   top: 50%;
@@ -88,7 +95,7 @@ body {
     radial-gradient(ellipse at 37% -16%, #ffbc763d, transparent 53%),
     radial-gradient(ellipse at 52% 47%, transparent 42%, #09020770 92%);
 }
-.motes i {
+:is(.motes, .dust) i {
   position: absolute;
   width: var(--size);
   height: var(--size);
@@ -97,11 +104,11 @@ body {
   box-shadow: 0 0 7px 1px #ff924ab5;
   animation: drift var(--period) ease-in-out var(--delay) infinite;
 }
-.motes i:nth-child(4n) {
+:is(.motes, .dust) i:nth-child(4n) {
   background: radial-gradient(closest-side, #ffbe7a4d 45%, #ffe2ca55 72%, transparent);
   box-shadow: none;
 }
-.motes i:nth-child(7n) {
+:is(.motes, .dust) i:nth-child(7n) {
   background: radial-gradient(closest-side, #ffbb6d36, transparent);
   box-shadow: none;
 }
@@ -112,7 +119,12 @@ body {
   transform-origin: 46% 66%;
   pointer-events: none;
 }
-[data-screen="intro"] .backdrop { animation: unveil 35s ease-out both; }
+[data-screen="intro"] .backdrop { animation: unveil 33s ease-out both; }
+[data-screen="memories"] .backdrop { animation: parallax 22s ease-in-out infinite alternate; }
+@keyframes parallax { to { transform: scale(1.038) translate(-.7%,.8%); } }
+.dust { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.dust i:nth-child(7n) { opacity: .28; }
+#cinema.suspended *, #cinema.suspended *::before, #cinema.suspended *::after { animation-play-state: paused; }
 .veil, #lights, .signature, #intro { pointer-events: none; }
 .veil {
   background:
@@ -181,9 +193,11 @@ body {
   font-size: .74em;
   vertical-align: .095em;
 }
-.names span { display: inline-block; }
-.active .names span:first-child { animation: leftIn 1.7s var(--ease) both; }
-.active .names span:last-child { animation: rightIn 1.7s var(--ease) both; }
+.names > span, .word { display: inline-block; white-space: nowrap; }
+.active .glyph { animation: unveilLetter .68s ease-in-out both; }
+@keyframes unveilLetter { from { opacity: 0; } to { opacity: 1; } }
+.active .names > span:first-child { animation: leftIn 1.7s var(--ease) both; }
+.active .names > span:last-child { animation: rightIn 1.7s var(--ease) both; }
 .active .names b { animation: appear 1s .55s var(--ease) both; }
 
 .ornament {
@@ -229,18 +243,6 @@ body {
 [data-screen="memories"] .signature .names { animation: appear 1.3s var(--ease) both; }
 [data-screen="memories"] .signature .ornament { animation: unfurl 1.45s var(--ease) both; }
 
-/* The frames are the only advance targets. Photos and film share no audio state. */
-button {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-}
-button:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
 .stage {
   position: absolute;
   left: 78%;
@@ -251,21 +253,19 @@ button:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
   transform: translate(-50%, -46%) scale(.95);
   transition: opacity .72s, transform 1s var(--ease), visibility 0s .75s;
 }
-.stage:not(:disabled), [data-screen="intro"][data-scene="preview"] #photos {
+[data-scene="photos"] #photos, [data-scene="videos"] #films, [data-screen="intro"][data-scene="preview"] #photos {
   visibility: visible;
   opacity: 1;
   transform: translate(-50%, -50%) scale(1);
   transition-delay: 0s;
 }
-.stage:not(:disabled) { pointer-events: auto; }
+
 
 #photos {
   --paper: min(22vw, calc(41 * var(--vh)));
   width: var(--paper);
   aspect-ratio: 1 / 1.47;
-}
-#photos.gather {
-  transition: left 1s var(--ease), top 1s var(--ease), width 1s var(--ease);
+  perspective: 1200px;
 }
 .print {
   position: absolute;
@@ -277,12 +277,12 @@ button:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
   border-radius: 2px;
   background: linear-gradient(124deg, #fffdf7, #f8efe2 80%, #fff9ed);
   box-shadow: 0 25px 45px -10px #19040f7d, 0 4px 14px #16070c54, inset 0 0 1px #661b22;
-  transform: translate(-50%, -50%) translate(var(--x), var(--y)) rotate(var(--tilt)) scale(var(--scale));
+  transform: translate(-50%, -50%) translate(var(--x), var(--y)) rotate(var(--tilt)) rotateY(var(--turn)) scale(var(--scale));
   transition: transform 1.12s var(--ease);
 }
-.print[data-slot="front"] { --x: 0%; --y: 0%; --tilt: 3deg; --scale: 1; z-index: 3; }
-.print[data-slot="right"] { --x: 19%; --y: -4%; --tilt: 12deg; --scale: .88; z-index: 2; }
-.print[data-slot="left"] { --x: -18%; --y: 1%; --tilt: -10deg; --scale: .92; z-index: 1; }
+.print[data-slot="front"] { --x: 0%; --y: 0%; --turn: 0deg; --tilt: 3deg; --scale: 1; z-index: 3; }
+.print[data-slot="right"] { --x: 19%; --y: -4%; --turn: -15deg; --tilt: 12deg; --scale: .88; z-index: 2; }
+.print[data-slot="left"] { --x: -18%; --y: 1%; --turn: 15deg; --tilt: -10deg; --scale: .92; z-index: 1; }
 /* Fade a tint over the rear prints. Animating filters on moving prints can crash WebKit. */
 .print::after {
   content: "";
@@ -298,10 +298,10 @@ button:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 3/4;
-  object-fit: cover;
-  object-position: center 57%;
+  object-fit: contain;
 }
+/* Narrower prints keep the entire 9:16 image at the same paper height. */
+.print.narrow { width: 77%; }
 .caption {
   display: flex;
   gap: .4em;
@@ -319,8 +319,12 @@ button:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-[data-screen="memories"] #photos:enabled { animation: float 7s ease-in-out infinite alternate; }
-[data-screen="memories"] [data-slot="front"] img { animation: breathe 6s ease-out both; }
+[data-scene="photos"] #photos { animation: float 7s ease-in-out infinite alternate; }
+[data-scene="photos"] [data-slot="front"] img { animation: kenBurns 5.4s ease-in-out both; }
+@keyframes kenBurns {
+  from { transform: scale(1.01) translate(.3%,.25%); }
+  to { transform: scale(1.055) translate(-1%,-1.45%); }
+}
 [data-screen="memories"] [data-slot="front"] .ink path {
   stroke-dasharray: 220;
   animation: sketch 1.7s .45s var(--ease) both;
@@ -335,12 +339,12 @@ button:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
 }
 [data-screen="intro"] .print[data-slot="front"] { --tilt: 1deg; --y: -4%; --delay: 0s; }
 [data-screen="intro"] .print[data-slot="right"] { --x: 97%; --y: 11%; --tilt: 10deg; --delay: 3s; }
-[data-screen="intro"] .print[data-slot="left"] { --x: -97%; --y: 9%; --tilt: -10deg; --delay: 1.5s; }
+[data-screen="intro"] .print[data-slot="left"] { --x: -97%; --y: 9%; --turn: 15deg; --tilt: -10deg; --delay: 1.5s; }
 [data-scene="preview"] .print {
   animation: scatter 1.45s var(--delay) var(--ease) both;
 }
 [data-scene="preview"] .print img { animation: breathe 8s var(--delay) ease-out both; }
-[data-scene="preview"] #photos { animation: preview 8s both; }
+[data-scene="preview"] #photos { animation: preview var(--duration) both; }
 [data-screen="intro"]:not([data-scene="preview"]) #photos { transition: none; }
 
 #films {
@@ -360,7 +364,7 @@ button:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
   transform: translate(-50%, -48%) scale(.965);
   opacity: 0;
   transition: opacity .65s ease, transform 1.05s var(--ease);
-  pointer-events: auto;
+  pointer-events: none;
 }
 .frame::before, .frame::after {
   content: "";
@@ -376,59 +380,6 @@ button:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
 .frame.playing { opacity: 1; transform: translate(-50%, -50%); }
 .frame.retiring { transform: translate(-50%, -51%) scale(1.025); }
 .frame video { display: block; width: 100%; height: auto; pointer-events: none; }
-#films:disabled .frame, .retiring { pointer-events: none; }
-
-/* Compact corner controls stay outside of the media and its transitions. */
-.glass {
-  position: absolute;
-  top: var(--top);
-  color: var(--ivory);
-  background: linear-gradient(115deg, #39132488, #25081578);
-  border: 1px solid #ffdeac80;
-  border-radius: 100px;
-  box-shadow: 0 5px 20px #1802101f, inset 0 1px 0 #fff7e614;
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
-  text-shadow: 0 1px 5px #1c0b12;
-}
-#beginning, #modes {
-  right: calc(env(safe-area-inset-right, 0px) + var(--edge));
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  height: 44px;
-}
-#beginning {
-  min-width: 85px;
-  padding: 0 18px 1px;
-  font-size: 21px;
-  letter-spacing: .12em;
-  text-indent: .12em;
-  font-variant-numeric: lining-nums;
-  color: var(--gold);
-  animation: appear 1.35s var(--ease) both;
-  transition: background-color .45s, border-color .45s;
-}
-#beginning:is(:hover,:focus-visible) {
-  background-color: #75304a7d;
-  border-color: #ffdeacce;
-}
-#modes {
-  padding: 3px;
-  background-color: #34122661;
-  animation: appear .65s var(--ease) both;
-}
-#modes button {
-  border-radius: 80px;
-  padding-inline: clamp(11px, 1.3vw, 20px);
-  height: 100%;
-  font: 500 clamp(12px, .95vw, 14px)/1 system-ui, sans-serif;
-  letter-spacing: .015em;
-  transition: color .25s, background-color .25s;
-}
-#modes button[aria-pressed="true"] { background: #f9e2bd; color: #4a1826; }
-#modes button:focus-visible { outline-offset: 1px; }
-
 @keyframes unveil {
   0% { opacity: .45; transform: scale(1.08); }
   11% { opacity: 1; transform: scale(1.042); }
@@ -450,7 +401,7 @@ button:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
 @keyframes sketch { from { stroke-dashoffset: 220; } to { stroke-dashoffset: 0; } }
 @keyframes turnPage {
   0% { z-index: 4; opacity: 1; transform: translate(-50%, -50%) rotate(3deg); }
-  42% { z-index: 4; opacity: 0; transform: translate(-80%, -56%) rotate(-12deg) scale(.93); }
+  42% { z-index: 4; opacity: 0; transform: translate(-80%, -56%) rotate(-12deg) rotateY(24deg) scale(.93); }
   43% { z-index: 1; opacity: 0; }
   100% { z-index: 1; opacity: 1; }
 }
@@ -482,26 +433,26 @@ button:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
       radial-gradient(ellipse at 50% 68%, transparent 30%, #240a1738);
   }
   .titles { top: 35%; }
-  .names { font-size: min(11vw, calc(7.6 * var(--vh))); }
-  .line { font-size: min(5.7vw, calc(3.9 * var(--vh))); line-height: 1.95; }
+  .names { font-size: min(10.4vw, calc(7.6 * var(--vh))); }
+  .line { font-size: min(5.36vw, calc(3.9 * var(--vh))); line-height: 1.95; }
   .promise { font-size: min(4.65vw, calc(3 * var(--vh))); }
   .ornament { margin-top: calc(1.3 * var(--vh)); gap: 10px; }
   .ornament i { width: 13px; height: 13px; }
   .signature {
     left: 50%;
-    top: max(16.5%, calc(var(--top) + 44px + 5.4 * var(--vh)));
+    top: max(14%, calc(var(--top) + 6 * var(--vh)));
   }
   .signature .names { font-size: min(9.5vw, calc(6.4 * var(--vh))); }
   #photos, #films {
     left: 50%;
-    top: max(45%, calc(var(--top) + 44px + 33.5 * var(--vh)));
+    top: max(44%, calc(var(--top) + 34 * var(--vh)));
   }
   #photos { --paper: min(58vw, calc(27 * var(--vh))); }
   #films { width: min(89vw, calc(66 * var(--vh))); }
   .frame.portrait { width: min(52vw, calc(23 * var(--vh))); }
   [data-screen="intro"] #photos {
     --paper: min(44vw, calc(25 * var(--vh)));
-    top: max(36%, calc(var(--top) + 44px + 24 * var(--vh)));
+    top: max(36%, calc(var(--top) + 26 * var(--vh)));
   }
   [data-screen="intro"] .print[data-slot="left"] { --x: -50%; --y: 19%; --tilt: -14deg; }
   [data-screen="intro"] .print[data-slot="right"] { --x: 50%; --y: 21%; --tilt: 14deg; }
@@ -510,7 +461,7 @@ button:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
 @media (max-aspect-ratio: 9/10) and (max-height: 650px) {
   .signature .ornament { display: none; }
   .signature .names { font-size: min(9vw, calc(5.5 * var(--vh))); }
-  #photos { --paper: calc(25 * var(--vh)); }
+  #photos { --paper: min(58vw, calc(25 * var(--vh))); }
   .frame.portrait { width: calc(21 * var(--vh)); }
 }
 @media (orientation: landscape) and (max-height: 600px) {
@@ -524,26 +475,36 @@ button:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
   .promise { margin-top: 6px; }
   #photos, #films { top: 56%; }
   .frame.portrait { width: min(24vw, calc(33 * var(--vh))); }
-  #beginning { font-size: 16px; }
+
   [data-screen="intro"] #photos { top: max(40%, calc(var(--top) + 44px + 26 * var(--vh))); }
 }
-@media (max-width: 370px) {
-  #cinema { --edge: 12px; }
-  #modes button { padding-inline: 10px; }
-}
+/* Keep every cue and dissolve. On less powerful devices avoid costly
+   layers and filters. Reduced motion uses smaller movements and fades. */
+.light .print { box-shadow: 0 9px 23px #16070c4d; }
+.light #lights .heart,.light .ornament,.light #petals i svg { filter: none; }
+.light .backdrop { animation-name: stillLight; }
+.light .frame { box-shadow: 0 6px 20px #16070c55; }
+@keyframes stillLight { from { opacity: .95; } to { opacity: 1; } }
+@keyframes quietText { 0%,100% { opacity: 0; } 17%,79% { opacity: 1; } }
+@keyframes softEntry { from { opacity: 0; } to { opacity: 1; } }
+@keyframes softExit { 0%,87% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes softDrift { 0%,100% { opacity: .12; } 45% { opacity: .66; transform: translateY(-3px); } }
+@keyframes softZoom { to { transform: scale(1.012); } }
+@keyframes softTurn { 0% { opacity: 1; z-index: 4; } 48% { opacity: 0; z-index: 4; } 49% { opacity: 0; z-index: 1; } 100% { opacity: 1; z-index: 1; } }
 @media (prefers-reduced-motion: reduce) {
-  #lights, .motes { display: none; }
-  *, *::before, *::after { animation: none !important; transition: none !important; }
-  .phrase.active { opacity: 1; }
-}
-
-.frame.blocked::after {
-  content: "";
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 30px;
-  height: 36px;
-  clip-path: polygon(0 0, 100% 50%, 0 100%);
-  background: var(--ivory);
+  #lights i,:is(.motes,.dust) i { animation-name: softDrift; }
+  [data-screen="loading"] .rose { animation-name: softEntry; }
+  [data-screen="intro"] .backdrop,[data-screen="memories"] .backdrop { animation-name: stillLight; }
+  .phrase.active { animation-name: quietText; }
+  .active .names > span:first-child, .active .names > span:last-child,
+  .active .names b, .active .promise, .active .ornament,
+  [data-screen="memories"] .signature .names,[data-screen="memories"] .signature .ornament,
+  [data-scene="preview"] .print { animation-name: softEntry; }
+  [data-scene="preview"] #photos { animation-name: softExit; }
+  [data-scene="photos"] #photos { animation-name: stillLight; }
+  [data-scene="photos"] [data-slot="front"] img, [data-scene="preview"] .print img { animation-name: softZoom; }
+  .print.leaving { animation-name: softTurn; }
+  .stage, .frame, .frame.retiring { transform: translate(-50%, -50%); transition-property: opacity, visibility; }
+  .print { transition: opacity 1s; }
+  #photos .print { --turn: 0deg; }
 }
