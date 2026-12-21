@@ -190,19 +190,13 @@
 @keyframes glimmer { 0%,100% { opacity: .2; } 50% { opacity: .68; } }
 @keyframes quietPetal { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } }
 
-/* The closed bud stays visible under the single transparent invitation.
-   Only the readiness status is visible while the opening assets load. */
+
+/* Restore the original full-screen touch invitation; the rose is behind it. */
 #opening-status {
   position: absolute; z-index: 21; left: 8%; right: 8%;
-  bottom: max(7%, env(safe-area-inset-bottom, 0px));
+  bottom: max(6%, env(safe-area-inset-bottom, 0px));
   text-align: center; color: var(--gold); font-size: clamp(16px, 4vw, 22px);
-}
-#invitation { background: transparent; }
-#invitation::after { background: linear-gradient(transparent 65%, #11060dba); }
-.invitation-art {
-  justify-content: flex-end;
-  padding-bottom: max(5vh, env(safe-area-inset-bottom, 0px));
-  --diameter: clamp(52px, 10vw, 86px);
+  pointer-events: none;
 }
 #opening-bud { z-index: 0; }
 .rose video, .rose canvas { z-index: 1; }

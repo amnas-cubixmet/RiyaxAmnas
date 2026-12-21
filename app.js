@@ -136,96 +136,96 @@ function lightCue() {
   });
 }
 
-// Download the complete opening media before exposing the invitation.
-function mediaReady(media, level, event, timeout = 15000) {
-  if (media.readyState >= level) return Promise.resolve();
+// The invitation is independent of optional media downloads. Mobile Safari
+// may withhold media decode events until the first gesture.
+function mediaReady(media, level, timeout = 25000) {
   return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => finish(new Error('Media decode timeout')), timeout);
+    const events = ['loadedmetadata', 'loadeddata', 'canplay', 'progress'];
+    const poll = setInterval(check, 200);
+    const timer = setTimeout(() => finish(new Error('Media readiness timeout')), timeout);
     function finish(error) {
       clearTimeout(timer);
-      media.removeEventListener(event, check);
+      clearInterval(poll);
+      events.forEach(event => media.removeEventListener(event, check));
       media.removeEventListener('error', fail);
       error ? reject(error) : resolve();
     }
     function check() { if (media.readyState >= level) finish(); }
-    function fail() { finish(new Error('Media decode failed')); }
-    media.addEventListener(event, check);
+    function fail() { finish(new Error('Media unavailable')); }
+    events.forEach(event => media.addEventListener(event, check));
     media.addEventListener('error', fail);
     check();
   });
 }
-async function fullMedia(media, level, event) {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 90000);
-  const original = media.getAttribute('data-original-src') || media.getAttribute('src');
-  media.setAttribute('data-original-src', original);
-  let url;
-  try {
-    const response = await fetch(original, {signal: controller.signal, cache: 'force-cache'});
-    if (!response.ok) throw new Error('Asset unavailable');
-    url = URL.createObjectURL(await response.blob());
-    const old = media.getAttribute('src');
-    media.preload = 'auto';
-    media.src = url;
-    if (old?.startsWith('blob:')) URL.revokeObjectURL(old);
-    media.load();
-    await mediaReady(media, level, event);
-  } catch (error) {
-    if (url) URL.revokeObjectURL(url);
-    throw error;
-  } finally { clearTimeout(timeout); }
-}
 async function decodedImage(image) {
-  if (image.decode) await image.decode();
-  else if (!image.complete) await new Promise((resolve, reject) => {
-    image.addEventListener('load', resolve, {once: true});
-    image.addEventListener('error', reject, {once: true});
-  });
+  if (image.decode) {
+    try { await image.decode(); } catch { if (!image.naturalWidth) throw new Error('Image unavailable'); }
+  } else if (!image.complete) {
+    await new Promise((resolve, reject) => {
+      image.addEventListener('load', resolve, {once: true});
+      image.addEventListener('error', reject, {once: true});
+    });
+  }
   if (!image.naturalWidth) throw new Error('Image unavailable');
 }
-async function readyOpening() {
-  const bud = document.getElementById('opening-bud');
-  const canvas = bloom.querySelector('canvas');
-  const drawing = canvas.getContext('2d', {alpha: false});
-  const first = createClip(0);
-  first.video.muted = true;
-  first.video.preload = 'metadata';
-  first.video.load();
-  const [video, sheet, music, images, fonts, metadata] = await Promise.allSettled([
-    fullMedia(roseVideo, 2, 'loadeddata'),
-    decodedImage(roseSheet).then(() => {
-      if (!drawing || roseSheet.naturalWidth !== 3200 || roseSheet.naturalHeight !== 2400)
-        throw new Error('Invalid rose frame sheet');
-      drawing.drawImage(roseSheet, 0, 0, 400, 400, 0, 0, 400, 400);
-    }),
-    fullMedia(score, 2, 'loadeddata'),
-    Promise.all([bud, document.querySelector('.backdrop'), ...photos.querySelectorAll('img')].map(decodedImage)),
-    document.fonts ? Promise.all([
-      document.fonts.load('24px Cormorant'),
-      document.fonts.load('italic 24px Cormorant'),
-      document.fonts.load('24px "Noto Serif Malayalam"', 'നമ്മൾ')
-    ]).then(() => document.fonts.ready) : Promise.resolve(),
-    mediaReady(first.video, 1, 'loadedmetadata', 25000)
+let rosePreparation;
+function prepareOpening() {
+  const drawing = bloom.querySelector('canvas').getContext('2d', {alpha: false});
+  opening = {filmOK: false, sheetOK: false, drawing};
+  const markReady = () => { cinema.dataset.opening = 'ready'; };
+  // Use the native media URL, not a blob URL. iOS may defer native
+  // media decoding; the fully decoded image sheet is independent of it.
+  roseVideo.preload = 'auto';
+  const film = mediaReady(roseVideo, 2).then(() => {
+    if (!Number.isFinite(roseVideo.duration) || Math.abs(roseVideo.duration - 10) > .25)
+      throw new Error('Invalid rose duration');
+    opening.filmOK = true;
+    markReady();
+  });
+  const sheet = decodedImage(roseSheet).then(() => {
+    if (!drawing || roseSheet.naturalWidth !== 3200 || roseSheet.naturalHeight !== 2400)
+      throw new Error('Invalid frame sheet');
+    drawing.drawImage(roseSheet, 0, 0, 400, 400, 0, 0, 400, 400);
+    opening.sheetOK = true;
+    markReady();
+  });
+  rosePreparation = Promise.any([film, sheet]);
+  rosePreparation.catch(() => {});
+  // These assets warm independently, never hiding or locking the invitation.
+  Promise.allSettled([
+    decodedImage(document.getElementById('opening-bud')),
+    decodedImage(document.querySelector('.backdrop')),
+    ...Array.from(photos.querySelectorAll('img'), decodedImage),
+    document.fonts?.ready
   ]);
-  first.video.removeAttribute('src');
-  first.video.load();
-  const filmOK = video.status === 'fulfilled' && Number.isFinite(roseVideo.duration) &&
-    Math.abs(roseVideo.duration - 10) < .25;
-  const sheetOK = sheet.status === 'fulfilled';
-  if ((!filmOK && !sheetOK) || [music, images, fonts, metadata].some(x => x.status !== 'fulfilled'))
-    throw new Error('Opening assets not ready');
-  opening = {filmOK, sheetOK, drawing};
-  cinema.dataset.opening = 'ready';
-  status.hidden = true;
-  invitation.hidden = false;
-  invitation.disabled = false;
+  preload(0);
 }
-async function prepareOpening() {
-  if (started || opening) return;
-  try { await readyOpening(); }
-  catch {
-    status.textContent = 'Preparing your memories… reconnecting automatically.';
-    setTimeout(prepareOpening, 4500);
+async function startOpening() {
+  if (started) return;
+  started = true;
+  invitation.disabled = true;
+  soundtrack.start(); // synchronous, within the original user gesture
+  if (opening.filmOK || opening.sheetOK) {
+    beginBloom();
+    return;
+  }
+  cinema.dataset.opening = 'waiting';
+  // Keep the original welcome design visible while a slow connection
+  // finishes the rose. No second tap is needed on the successful path.
+  status.hidden = false;
+  status.textContent = 'Preparing the rose…';
+  try {
+    await rosePreparation;
+    status.hidden = true;
+    beginBloom();
+  } catch {
+    started = false;
+    cinema.dataset.opening = 'unavailable';
+    status.textContent = 'Rose could not load. Touch to retry.';
+    invitation.disabled = false;
+    roseVideo.load();
+    roseSheet.src = 'assets/rose-frames.webp';
+    prepareOpening();
   }
 }
 
@@ -238,7 +238,7 @@ function beginBloom() {
   invitation.disabled = true;
   setTimeout(() => invitation.remove(), 520);
   const video = roseVideo, canvas = bloom.querySelector('canvas');
-  const {drawing, sheetOK, filmOK} = opening;
+  const {drawing, filmOK} = opening;
   let active = true, mode = filmOK ? 'film' : 'frames';
   let elapsed = 0, previous = null, raf = 0, lastProgress = performance.now(), presented = 0;
   function finish() {
@@ -259,7 +259,7 @@ function beginBloom() {
   }
   function fallback() {
     if (!active || mode === 'frames') return;
-    if (!sheetOK) {
+    if (!opening.sheetOK) {
       // With no decoded backup, resume the same film when possible.
       lastProgress = performance.now();
       video.play().catch(() => {});
@@ -369,7 +369,7 @@ function showPhoto(index) {
     retire(state.active);
     state.active = null;
     showStage('photos');
-    preload(0);
+    if (!state.queued) preload(0);
   }
   prints.forEach((print, i) => {
     const slot = (i - index + prints.length) % prints.length;
@@ -399,6 +399,7 @@ function createClip(index) {
 }
 
 function preload(index) {
+  if (state.queued) retire(state.queued);
   const clip = createClip(index);
   state.queued = clip;
   clip.video.load();
@@ -566,11 +567,6 @@ window.addEventListener('pageshow', resume);
 
 addDetails();
 intro.querySelectorAll('.names, .line, .promise').forEach(letter);
-// The single gesture unlocks the soundtrack and starts the prepared rose.
-invitation.addEventListener('click', () => {
-  if (!opening || started) return;
-  started = true;
-  soundtrack.start();
-  beginBloom();
-});
+// The original Touch to Begin screen is visible immediately.
 prepareOpening();
+invitation.addEventListener('click', startOpening);

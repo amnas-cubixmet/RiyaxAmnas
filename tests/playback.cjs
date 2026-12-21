@@ -55,17 +55,16 @@ async function check(browser, url, reducedMotion, network = 'normal') {
   try {
     await page.goto(url, {waitUntil: 'domcontentloaded'});
     const start = page.getByRole('button', {name: 'Touch to Begin'});
-    if (network === 'slow') assert.equal(await start.isVisible(), false);
-    await start.waitFor({timeout: 120000});
-    assert.equal(await page.locator('#cinema').getAttribute('data-opening'), 'ready');
-    assert.ok(await page.locator('#opening-bud').evaluate(img => img.complete && img.naturalWidth > 0));
+    await start.waitFor({timeout: 5000});
+    assert.equal(await page.locator('#cinema').getAttribute('data-screen'), 'invite');
+    assert.equal(await page.locator('#opening-status').isVisible(), false);
     assert.ok(await page.evaluate(() => {
       window.song = document.querySelector('audio');
       document.addEventListener('click', () => { window.tapped = performance.now(); }, {capture: true, once: true});
       return song.paused && song.loop && !song.controls && document.getAnimations().length > 0;
     }));
     await start.tap();
-    await page.waitForFunction(() => !song.paused && song.currentTime > 0, null, {timeout: 8000});
+    await page.waitForFunction(() => !song.paused && song.currentTime > 0, null, {timeout: 30000});
     await page.waitForFunction(() => document.querySelector('#cinema').dataset.scene === 'bloom');
     await start.waitFor({state: 'hidden', timeout: 3000});
     await page.waitForFunction(() => document.querySelector('#cinema').dataset.bloomComplete === 'true', null, {timeout: 40000});
@@ -83,7 +82,7 @@ async function check(browser, url, reducedMotion, network = 'normal') {
     assert.deepEqual(result.cues.map(([name]) => name), [
       'bloom', 'names', 'walk', 'wish', 'future', 'preview', 'finale', 'photos', 'videos'
     ]);
-    assert.ok(result.elapsed >= 0 && result.elapsed < 500);
+    assert.ok(result.elapsed >= 0 && result.elapsed < 30000);
     assert.ok(result.cues[1][1] - result.cues[0][1] >= 9700);
     assert.equal(result.count, 3);
     assert.ok(result.persistent && result.inline && result.lowestMusic < .2 && !result.pauses);

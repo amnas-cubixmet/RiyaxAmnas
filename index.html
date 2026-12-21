@@ -17,11 +17,14 @@
   <link rel="preload" as="font" href="assets/fonts/malayalam.woff2" type="font/woff2" crossorigin>
 </head>
 <body>
-  <audio id="score" src="assets/dhadak.mp3" loop preload="none"></audio>
+  <audio id="score" src="assets/dhadak.mp3" loop preload="auto"></audio>
   <main id="cinema" data-screen="invite" data-scene="welcome">
-    <p id="opening-status" role="status">Preparing your memories…</p>
-    <button id="invitation" type="button" aria-label="Touch to Begin" hidden disabled>
-      <span class="invitation-shade" aria-hidden="true"></span>
+    <p id="opening-status" role="status" hidden></p>
+    <button id="invitation" type="button" aria-label="Touch to Begin">
+      <picture>
+        <source media="(orientation: portrait)" srcset="assets/silk-tall.webp">
+        <img width="1920" height="1080" src="assets/silk-wide.webp" fetchpriority="high" alt="">
+      </picture>
       <span class="invitation-art" aria-hidden="true">
         <span class="seal">
           <span class="orbit"></span><span class="orbit"></span>
@@ -48,7 +51,7 @@
     <div id="bloom" aria-hidden="true">
       <div class="rose">
         <img id="opening-bud" src="assets/bud.webp" width="1152" height="1152" fetchpriority="high" class="ready" alt="">
-        <video src="assets/bloom.mp4" poster="assets/bud.webp" width="1152" height="1152" preload="none" muted playsinline
+        <video src="assets/bloom.mp4" poster="assets/bud.webp" width="1152" height="1152" preload="auto" muted playsinline
                disablepictureinpicture disableremoteplayback></video>
         <canvas width="400" height="400"></canvas>
       </div>

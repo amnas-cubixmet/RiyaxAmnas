@@ -16,7 +16,7 @@ Open http://localhost:8000. Vercel serves the same `dist` directory. The build p
 ## Timing
 
 - Touch anywhere on the invitation, click, or focus it and press Enter or Space. The first activation starts Dhadak and the bloom in the same gesture.
-- The invitation is hidden until the complete opening film or decoded frame sheet, soundtrack, essential photos, fonts, and initial video metadata are ready. It then waits indefinitely for one tap. Failed essential preloads are retried automatically.
+- The original invitation appears immediately and waits for one tap. The rose film and decoded frame sheet preload independently of the soundtrack, photos, fonts and initial clip. If the visitor taps before the rose is ready, the invitation remains visible until either rose renderer is prepared. A failed rose download offers a retry rather than hiding the invitation.
 - The bloom lasts 10 seconds. The outer petals begin opening after two seconds, the heart opens from five seconds and the fully open flower holds for the last two seconds.
 - The names, Malayalam lines, collage and closing promise lead directly into the gallery. Cuts use the song position and a local tempo map. Malayalam reveals use grapheme clusters, with intact words on older engines.
 - Three prints appear for about five seconds each. Nine films follow in order, then the first print returns. Each film advances on its actual end. Only the next film is preloaded.

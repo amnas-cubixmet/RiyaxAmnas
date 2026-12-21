@@ -1,7 +1,7 @@
 name: Cinematic playback
 on:
   push:
-    branches: [rose-preload-verification]
+    branches: [main, rose-preload-verification]
   workflow_dispatch:
 jobs:
   playback:
