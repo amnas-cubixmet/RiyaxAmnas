@@ -1,6 +1,6 @@
 # RIYA × AMNAS
 
-A single static page with a 35-second opening, three photographs, and nine inline H.264 videos. The hand-holding photograph and the Dhadak player stay in place throughout.
+A single static page with a ten-second rose bloom, a 35-second introduction, three photographs, and nine inline H.264 videos. Dhadak plays across every scene. The original hand-holding photograph stays behind the entire experience after the rose.
 
 ## Build and preview
 
@@ -15,11 +15,19 @@ Open http://localhost:8000. Vercel runs the same build and serves `dist`. The bu
 
 ## Playback
 
-The first visit in a tab reveals the background at 0 seconds, the names at 5, Malayalam lines at 10 and 14, a collage at 18, and the finale at 26. The gallery opens at 35 seconds. **2020 — Our Beginning ♡** skips directly to the gallery. The page records the opening in `sessionStorage` as soon as it starts, so refreshing the tab skips it too. To preview it again, open the site in a fresh tab.
+The opening uses one clock, starting at the first navigation in a tab. The rose dissolves into the couple’s photograph and names at 10 seconds. Malayalam lines follow individually. At 30 seconds, **2025** fades in and can open the gallery immediately. At 45 seconds, the gallery opens automatically.
+
+The opening timestamp is stored in `sessionStorage`. Refreshing the tab resumes the opening or goes straight to the gallery if it was already entered. Open a fresh tab to watch the opening again.
 
 - **Auto** shows each print for five seconds, plays the videos in order, and returns to the first print after the final clip.
 - **Photos** and **Videos** loop their respective collections. Tap the current print or film to advance.
-- The speaker button controls only the music. The player tries to start immediately and retries on interaction when autoplay is blocked. Muting keeps the track running. Videos always play muted, with their original files intact.
+- One looping audio element tries to play immediately. If autoplay is blocked, it retries on the first permitted gesture. There are no audio controls. All videos stay muted, with the original recordings intact.
+
+## Rose animation
+
+`art/rose.cpp` models the moving petals, sepals, stem, leaves and dew in 3D. It renders soft shadows from multiple angles. The website uses the pre-rendered 24 fps H.264 file with no audio track, so phones do not have to render meshes or run a 3D library. The first frame appears while the clip buffers. A smaller animated WebP is loaded only when the browser rejects playback.
+
+The production build uses the three checked-in assets. To regenerate them after editing the model, run `sh art/render.sh` with a C++17 compiler with OpenMP, FFmpeg with libx264 and libwebp, and 1.5 GiB of free temporary storage.
 
 ## Static assets
 

@@ -20,6 +20,8 @@ function addDetails() {
   for (const print of prints) print.querySelector('.caption').append(ink.cloneNode(true));
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const lights = document.getElementById('lights');
+  const motes = document.querySelector('.motes');
+  const heartShape = document.getElementById('heart').content;
   const positions = [
     [7, 49], [14, 26], [24, 82], [42, 44], [60, 15], [64, 81],
     [84, 21], [94, 60], [8, 81], [27, 55], [47, 91], [53, 8],
@@ -32,7 +34,7 @@ function addDetails() {
     const heart = i < 8;
     if (heart) {
       light.className = 'heart';
-      light.append(beginning.querySelector('svg').cloneNode(true));
+      light.append(heartShape.cloneNode(true));
     }
     light.style.left = left + '%';
     light.style.top = top + '%';
@@ -40,6 +42,12 @@ function addDetails() {
     light.style.setProperty('--period', 9 + i % 8 + 's');
     light.style.setProperty('--delay', -((i * 3.7 + 3) % 13) + 's');
     lights.append(light);
+
+    const mote = light.cloneNode();
+    mote.className = '';
+    const size = (i + 1) % 7 === 0 ? 92 : (i + 1) % 4 === 0 ? 13 : 2;
+    mote.style.setProperty('--size', size + (i % 3) + 'px');
+    motes.append(mote);
   });
 }
 
@@ -197,22 +205,54 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 
-function startCinema() {
-  const key = 'riya-amnas.intro';
-  let seen = false;
-  try {
-    seen = sessionStorage.getItem(key) === 'seen';
-    sessionStorage.setItem(key, 'seen');
-  } catch {
-    // Navigation on the same tab can still remember a refresh without storage.
-    seen = history.state?.introSeen === true;
-    try { history.replaceState({ ...history.state, introSeen: true }, ''); } catch {}
-  }
+// The first frame is also the stage background, so a slow connection or a
+// blocked autoplay never exposes a blank video element or a native play button.
+function playBloom(stage, elapsed) {
+  const surface = stage.querySelector('.rose');
+  const source = document.getElementById('animation').content;
+  const video = source.querySelector('video').cloneNode();
+  video.muted = video.defaultMuted = video.playsInline = true;
+  surface.append(video);
 
+  function fallback() {
+    if (!video.isConnected || elapsed() >= 10000) return;
+    const animation = source.querySelector('img').cloneNode();
+    animation.onload = () => animation.classList.add('ready');
+    surface.replaceChildren(animation);
+  }
+  video.onerror = fallback;
+  video.addEventListener('playing', () => {
+    // Catch up after a late first frame or a mid-opening refresh.
+    const time = Math.min(9.94, elapsed() / 1000);
+    if (time - video.currentTime > .25) video.currentTime = time;
+    video.classList.add('ready');
+  }, { once: true });
+  video.play().catch(fallback);
+}
+
+function startCinema() {
+  const stage = document.getElementById('bloom');
+  const key = 'riya-amnas.opening';
+  const origin = performance.timeOrigin || Date.now() - performance.now();
+  let openedAt = origin;
+  let entered = false;
+  try {
+    const saved = sessionStorage.getItem(key);
+    entered = saved === 'memories';
+    const time = Number(saved);
+    if (time > 0 && time <= origin) openedAt = time;
+    else if (!entered) sessionStorage.setItem(key, String(origin));
+  } catch {
+    // Without session storage, this document has its own opening clock.
+  }
+  const elapsed = () => origin - openedAt + performance.now();
   let timer;
+
   function begin() {
     if (cinema.dataset.screen === 'memories') return;
+    try { sessionStorage.setItem(key, 'memories'); } catch {}
     clearTimeout(timer);
+    document.removeEventListener('visibilitychange', cue);
     const focused = document.activeElement === beginning;
     if (cinema.dataset.scene === 'preview') {
       photos.classList.add('gather');
@@ -225,32 +265,46 @@ function startCinema() {
     showPhoto(0);
     if (focused) modes.firstElementChild.focus({ preventScroll: true });
   }
-  if (seen) return begin();
-  cinema.classList.add('first-visit');
-  beginning.addEventListener('click', begin, { once: true });
 
-  // Refer every cue to the same clock. A late timer cannot extend the intro.
+  // Absolute milliseconds from opening. Keep the existing 35-second main
+  // sequence after the rose, with an optional early entry at 30 seconds.
   const timeline = [
-    [0, 'opening'], [5000, 'names'], [10000, 'walk'], [14000, 'wish'],
-    [18000, 'preview'], [26000, 'future'], [30000, 'finale'], [35000, 'memories'],
+    [0, 'bloom'], [10000, 'names'], [15500, 'walk'], [20500, 'wish'],
+    [25500, 'future'], [30000, 'preview'], [38000, 'finale'], [45000, 'memories'],
   ];
-  const start = performance.now();
   function cue() {
-    const elapsed = performance.now() - start;
-    const next = timeline.findIndex(([time]) => time > elapsed);
+    clearTimeout(timer);
+    const now = elapsed();
+    const next = timeline.findIndex(([time]) => time > now);
+    if (now >= 10000 && cinema.dataset.screen === 'loading') {
+      cinema.dataset.screen = 'intro';
+      if (now >= 11150) stage.remove();
+      else setTimeout(() => stage.remove(), 1200);
+    }
     if (next === -1) return begin();
     const [from, scene] = timeline[next - 1];
     const [to] = timeline[next];
-    cinema.dataset.scene = scene;
-    intro.querySelector('.active')?.classList.remove('active');
-    const phrase = intro.querySelector('[data-cue="' + scene + '"]');
-    if (phrase) {
-      phrase.style.setProperty('--duration', (to - from) + 'ms');
-      phrase.style.animationDelay = (from - elapsed) + 'ms';
-      phrase.classList.add('active');
+    beginning.hidden = now < 30000;
+    if (cinema.dataset.scene !== scene) {
+      cinema.dataset.scene = scene;
+      intro.querySelector('.active')?.classList.remove('active');
+      const phrase = intro.querySelector('[data-cue="' + scene + '"]');
+      if (phrase) {
+        phrase.style.setProperty('--duration', (to - from) + 'ms');
+        phrase.style.animationDelay = (from - now) + 'ms';
+        phrase.classList.add('active');
+      }
     }
-    timer = setTimeout(cue, Math.ceil(to - elapsed));
+    timer = setTimeout(cue, Math.max(0, Math.ceil(to - elapsed())));
   }
+
+  if (entered) {
+    stage.remove();
+    return begin();
+  }
+  beginning.addEventListener('click', begin, { once: true });
+  document.addEventListener('visibilitychange', cue);
+  if (elapsed() < 10000) playBloom(stage, elapsed);
   cue();
 }
 

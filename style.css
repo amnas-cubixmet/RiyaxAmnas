@@ -4,12 +4,6 @@
   font-display: swap;
 }
 @font-face {
-  font-family: Cormorant;
-  src: url("assets/fonts/italic.woff2") format("woff2");
-  font-style: italic;
-  font-display: swap;
-}
-@font-face {
   font-family: "Noto Serif Malayalam";
   src: url("assets/fonts/malayalam.woff2") format("woff2");
   font-display: swap;
@@ -28,7 +22,7 @@
 [hidden] { display: none !important; }
 body, h1, p { margin: 0; }
 body {
-  background: #270e18;
+  background: #11060d;
   color: var(--ivory);
   font-family: Cormorant, Georgia, serif;
   overflow: hidden;
@@ -50,13 +44,75 @@ body {
   --edge: clamp(16px, 2.6vw, 38px);
   --top: calc(env(safe-area-inset-top, 0px) + var(--edge));
 }
+/* The short film and the lightweight fallback share the same 3D render.
+   Its dark outer edges blend into the stage in either orientation. */
+#bloom {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 30% 18%, #60233855, transparent 56%),
+    radial-gradient(ellipse at 86% 68%, #6b1b3559, transparent 55%),
+    #11060d;
+  transition: opacity 1.15s ease-in-out;
+}
+#cinema:not([data-screen="loading"]) #bloom { opacity: 0; }
+[data-screen="loading"] > :not(#bloom) { visibility: hidden; }
+.rose {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(110vw, calc(100 * var(--vh)));
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  background: url("assets/bud.webp") center / cover no-repeat;
+  -webkit-mask-image: radial-gradient(closest-side, black 84%, transparent 100%);
+  mask-image: radial-gradient(closest-side, black 84%, transparent 100%);
+}
+.rose > * {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity .28s;
+  pointer-events: none;
+}
+.rose .ready { opacity: 1; }
+#bloom::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 37% -16%, #ffbc763d, transparent 53%),
+    radial-gradient(ellipse at 52% 47%, transparent 42%, #09020770 92%);
+}
+.motes i {
+  position: absolute;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: #ffe1bb;
+  box-shadow: 0 0 7px 1px #ff924ab5;
+  animation: drift var(--period) ease-in-out var(--delay) infinite;
+}
+.motes i:nth-child(4n) {
+  background: radial-gradient(closest-side, #ffbe7a4d 45%, #ffe2ca55 72%, transparent);
+  box-shadow: none;
+}
+.motes i:nth-child(7n) {
+  background: radial-gradient(closest-side, #ffbb6d36, transparent);
+  box-shadow: none;
+}
+
 .backdrop {
   object-fit: cover;
   object-position: 45% 94%;
   transform-origin: 46% 66%;
   pointer-events: none;
 }
-.first-visit .backdrop { animation: unveil 35s ease-out both; }
+[data-screen="intro"] .backdrop { animation: unveil 35s ease-out both; }
 .veil, #lights, .signature, #intro { pointer-events: none; }
 .veil {
   background:
@@ -72,7 +128,7 @@ body {
   transition: opacity 1.3s;
 }
 [data-screen="intro"] .veil::before { opacity: 1; }
-[data-screen="intro"][data-scene="opening"] .veil::before { animation: exposure 5s ease both; }
+
 
 #lights i {
   position: absolute;
@@ -94,22 +150,7 @@ body {
 
 /* The first act is placed above the hands, leaving the lower half of the portrait open. */
 #intro { transition: opacity .85s ease; }
-[data-screen="intro"] .signature, [data-screen="memories"] #intro { opacity: 0; }
-.thread {
-  position: absolute;
-  top: 25%;
-  left: 50%;
-  width: min(34vw, calc(49 * var(--vh)));
-  transform: translate(-50%,-50%);
-  opacity: 0;
-  stroke: var(--gold);
-  stroke-width: 1.45;
-  stroke-linecap: round;
-  filter: drop-shadow(0 0 5px #ffce8899);
-  mask-image: linear-gradient(to right, transparent, black 30%, black 70%, transparent);
-}
-.first-visit .thread { animation: inkFade 5s ease both; }
-.thread path { stroke-dasharray: 1; animation: write 3.75s .2s var(--ease) both; }
+#cinema:not([data-screen="memories"]) .signature, [data-screen="memories"] #intro { opacity: 0; }
 
 .titles, .signature {
   position: absolute;
@@ -350,23 +391,6 @@ button:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
   backdrop-filter: blur(12px);
   text-shadow: 0 1px 5px #1c0b12;
 }
-#sound {
-  left: calc(env(safe-area-inset-left, 0px) + var(--edge));
-  width: 44px;
-  height: 44px;
-  color: var(--gold);
-}
-#sound svg {
-  width: 21px;
-  display: block;
-  margin: auto;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.6;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-}
-#sound.audible .silent, #sound:not(.audible) .waves { display: none; }
 #beginning, #modes {
   right: calc(env(safe-area-inset-right, 0px) + var(--edge));
   display: flex;
@@ -375,15 +399,20 @@ button:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
   height: 44px;
 }
 #beginning {
-  padding-inline: 18px;
-  gap: 8px;
-  font-size: clamp(17px, 1.5vw, 20px);
-  letter-spacing: .02em;
+  min-width: 85px;
+  padding: 0 18px 1px;
+  font-size: 21px;
+  letter-spacing: .12em;
+  text-indent: .12em;
+  font-variant-numeric: lining-nums;
+  color: var(--gold);
+  animation: appear 1.35s var(--ease) both;
+  transition: background-color .45s, border-color .45s;
 }
-#beginning span { font-variant-numeric: lining-nums; color: var(--gold); }
-#beginning em { font-size: 1.04em; }
-#beginning svg { width: .8em; fill: none; stroke: var(--gold); stroke-width: 1.7; }
-#beginning:hover svg { fill: #f2abac; }
+#beginning:is(:hover,:focus-visible) {
+  background-color: #75304a7d;
+  border-color: #ffdeacce;
+}
 #modes {
   padding: 3px;
   background-color: #34122661;
@@ -404,12 +433,6 @@ button:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
   0% { opacity: .45; transform: scale(1.08); }
   11% { opacity: 1; transform: scale(1.042); }
   100% { opacity: 1; transform: scale(1); }
-}
-@keyframes exposure { from { opacity: .55; } to { opacity: 1; } }
-@keyframes write { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-@keyframes inkFade {
-  0%, 100% { opacity: 0; }
-  12%, 76% { opacity: 1; }
 }
 @keyframes sentence {
   0% { opacity: 0; transform: translateY(12px) scale(.97); }
@@ -458,7 +481,6 @@ button:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
       linear-gradient(180deg, #200611af, #24061340 38%, transparent 70%, #2409133b),
       radial-gradient(ellipse at 50% 68%, transparent 30%, #240a1738);
   }
-  .thread { top: 36%; width: 68vw; }
   .titles { top: 35%; }
   .names { font-size: min(11vw, calc(7.6 * var(--vh))); }
   .line { font-size: min(5.7vw, calc(3.9 * var(--vh))); line-height: 1.95; }
@@ -493,7 +515,7 @@ button:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
 }
 @media (orientation: landscape) and (max-height: 600px) {
   #cinema { --edge: 10px; }
-  .titles, .thread { top: 30%; }
+  .titles { top: 30%; }
   .signature { left: 30%; top: 26%; }
   .signature .ornament { display: none; }
   .ornament { margin-top: 6px; }
@@ -507,13 +529,12 @@ button:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
 }
 @media (max-width: 370px) {
   #cinema { --edge: 12px; }
-  #beginning { gap: 6px; padding-inline: 13px; }
   #modes button { padding-inline: 10px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  #lights { display: none; }
+  #lights, .motes { display: none; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
-  .phrase.active, [data-scene="opening"] .thread { opacity: 1; }
+  .phrase.active { opacity: 1; }
 }
 
 .frame.blocked::after {
