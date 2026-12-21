@@ -220,7 +220,7 @@ function showPhoto(index) {
 
 // Load just the next clip, keeping the previous still visible until the
 // new decoder has produced a frame. No timers guess how long a clip is.
-function preload(index) {
+function createClip(index) {
   const frame = document.createElement('div');
   const video = clips[index].cloneNode();
   const clip = { frame, video, index, controller: new AbortController() };
@@ -231,8 +231,13 @@ function preload(index) {
   video.disableRemotePlayback = true;
   video.preload = 'auto';
   frame.append(video);
+  return clip;
+}
+
+function preload(index) {
+  const clip = createClip(index);
   state.queued = clip;
-  video.load();
+  clip.video.load();
   soundtrack.prepare(clip);
 }
 
@@ -254,12 +259,12 @@ function retire(clip) {
   }, 900);
 }
 
-function playNext() {
-  const clip = state.queued;
-  if (!clip) return;
-  state.queued = null;
-  const { video, frame, index, controller } = clip;
+function playNext(retryAt = null) {
   const previous = state.active;
+  const clip = retryAt === null ? state.queued : createClip(previous.index);
+  if (!clip) return;
+  if (retryAt === null) state.queued = null;
+  const { video, frame, index, controller } = clip;
   state.active = clip;
   const events = { signal: controller.signal };
   const last = index === clips.length - 1;
@@ -286,8 +291,19 @@ function playNext() {
     schedule(2000, () => {
       if (video.ended) return advance();
       if (Math.abs(video.currentTime - position) > .01) return watch();
-      if ((position > 0 && video.duration - position < 2) || stalled >= 9) advance();
-      else watch(stalled + 1);
+      if ((position > 0 && video.duration - position < 2) || stalled >= 9) return advance();
+      // Some mobile decoders stop consuming a preloaded stream after
+      // the first frame. Keep that frame visible and give a fresh inline
+      // decoder one attempt at the same position, preserving the queue.
+      if (shown && stalled >= 1 && retryAt === null) {
+        done = true;
+        controller.abort();
+        video.pause();
+        soundtrack.stopClip();
+        playNext(position);
+        return;
+      }
+      watch(stalled + 1);
     });
   }
   function playing() {
@@ -302,7 +318,7 @@ function playNext() {
     showStage('videos');
     frame.classList.add('playing');
     retire(previous);
-    if (!last) preload(index + 1);
+    if (!last && !state.queued) preload(index + 1);
   }
   video.addEventListener('playing', playing, events);
   video.addEventListener('ended', advance, events);
@@ -338,7 +354,13 @@ function playNext() {
       video.play().catch(advance);
     }
   };
+  if (retryAt !== null) {
+    video.addEventListener('loadedmetadata', () => {
+      if (retryAt > 0 && retryAt < video.duration) video.currentTime = retryAt;
+    }, { once: true, signal: controller.signal });
+  }
   films.append(frame);
+  if (retryAt !== null) video.load();
   soundtrack.attach(clip);
   clip.play();
 }
