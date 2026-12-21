@@ -9,60 +9,102 @@
   <link rel="icon" type="image/svg+xml" href="assets/heart.svg">
   <link rel="preload" as="image" href="assets/hands.jpeg" fetchpriority="high">
   <link rel="preload" as="font" href="assets/fonts/cormorant.woff2" type="font/woff2" crossorigin>
+  <link rel="preload" as="font" href="assets/fonts/italic.woff2" type="font/woff2" crossorigin>
+  <link rel="preload" as="font" href="assets/fonts/malayalam.woff2" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
   <script src="music.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
-  <main>
+  <main id="cinema" data-screen="intro" data-scene="opening">
     <img class="backdrop" src="assets/hands.jpeg" alt="Riya and Amnas holding hands"
          width="1086" height="1448" fetchpriority="high">
     <div class="veil"></div>
     <div id="lights" aria-hidden="true"></div>
 
-    <div class="signature">
-      <h1>RIYA <span>×</span> AMNAS</h1>
-      <div class="ornament" aria-hidden="true">
-        <svg viewBox="0 0 26 24">
-          <path d="M13 22C11 19 1 13 1 7A6 6 0 0 1 13 6A6 6 0 0 1 25 7C25 13 15 19 13 22Z"/>
-        </svg>
+    <div id="intro">
+      <svg class="thread" viewBox="0 0 380 124" fill="none" aria-hidden="true">
+        <path pathLength="1" d="M2 85C70 93 103 51 173 86C204 101 217 110 209 112C195 115 126 46 154 23C168 12 187 35 190 56C195 20 229 -4 237 23C247 53 179 113 175 107C168 97 236 66 279 70C318 72 338 85 378 74"/>
+      </svg>
+      <div class="titles">
+        <div class="phrase" data-cue="names">
+          <p class="names" aria-hidden="true"><span>RIYA</span> <b>×</b> <span>AMNAS</span></p>
+          <div class="ornament" aria-hidden="true"><i></i></div>
+        </div>
+        <p class="phrase line" data-cue="walk" lang="ml">നിന്റെ കൈ പിടിക്കുമ്പോൾ…</p>
+        <p class="phrase line" data-cue="wish" lang="ml">വഴി കുറച്ചുകൂടി നീണ്ടിരുന്നെങ്കിൽ<br>എന്ന് തോന്നും.</p>
+        <p class="phrase line" data-cue="future" lang="ml">ഇനിയുള്ള വഴികളിലും…</p>
+        <div class="phrase" data-cue="finale">
+          <p class="names" aria-hidden="true"><span>RIYA</span> <b>×</b> <span>AMNAS</span></p>
+          <p class="promise" lang="ml">നിന്റെ കൈ എന്റെ കൈയിൽ.</p>
+        </div>
       </div>
     </div>
 
-    <button id="memories" type="button" aria-label="Next memory">
-      <span class="print">
+    <div class="signature">
+      <h1 class="names"><span>RIYA</span> <b>×</b> <span>AMNAS</span></h1>
+      <div class="ornament" aria-hidden="true"><i></i></div>
+    </div>
+
+    <button id="photos" class="stage" type="button" aria-label="Next photograph" disabled>
+      <span class="print" data-slot="front">
         <span class="window">
-          <img src="assets/memories/together.webp" alt="Riya and Amnas smiling together" width="1152" height="1536">
+          <img src="assets/memories/together.webp" alt="Riya and Amnas smiling together" width="1152" height="1536" decoding="async">
         </span>
-        <svg class="ink" viewBox="0 0 104 52" aria-hidden="true">
-          <path d="M5 38C24 35 43 36 60 46C52 39 26 17 37 9C43 4 50 14 51 19C56 8 67 0 71 8C76 18 55 36 51 41C63 35 79 32 99 33"/>
-        </svg>
+        <span class="caption" lang="ml">നമ്മൾ</span>
+      </span>
+      <span class="print" data-slot="right">
+        <span class="window">
+          <img src="assets/memories/ride.jpeg" alt="Our scooter ride, reflected in the mirror" width="899" height="1599" decoding="async">
+        </span>
+        <span class="caption" lang="ml">ഒരേ വഴിയിൽ</span>
+      </span>
+      <span class="print" data-slot="left">
+        <span class="window">
+          <img src="assets/memories/hands.webp" alt="Our hands together across a desk" width="864" height="1536" decoding="async">
+        </span>
+        <span class="caption" lang="ml">കൈകോർത്ത്</span>
       </span>
     </button>
+    <button id="films" class="stage" type="button" aria-label="Next video" disabled></button>
 
-    <!-- Inert until each memory is needed. Keep the first photograph above for instant display. -->
+    <template id="ink">
+      <svg class="ink" viewBox="0 0 104 52" aria-hidden="true">
+        <path d="M5 38C24 35 43 36 60 46C52 39 26 17 37 9C43 4 50 14 51 19C56 8 67 0 71 8C76 18 55 36 51 41C63 35 79 32 99 33"/>
+      </svg>
+    </template>
+    <!-- Template content is inert until the film player requests one clip. -->
     <template id="reel">
-      <video src="assets/memories/wind.mp4" width="720" height="404"></video>
-      <img src="assets/memories/ride.jpeg" alt="A ride together" width="899" height="1599">
-      <video src="assets/memories/road.mp4" width="720" height="404"></video>
-      <video src="assets/memories/touch.mp4" width="512" height="910"></video>
-      <img src="assets/memories/hands.webp" alt="Our hands together across a desk" width="864" height="1536">
-      <video src="assets/memories/promise.mp4" width="478" height="850"></video>
-      <video src="assets/memories/laughter.mp4" width="720" height="404"></video>
-      <video src="assets/memories/glasses.mp4" data-silent width="512" height="910"></video>
-      <video src="assets/memories/flower.mp4" width="512" height="910"></video>
-      <video src="assets/memories/afternoon.mp4" width="720" height="404"></video>
-      <video src="assets/memories/shade.mp4" width="720" height="404"></video>
+      <video src="assets/memories/wind.mp4" width="720" height="404" muted playsinline></video>
+      <video src="assets/memories/road.mp4" width="720" height="404" muted playsinline></video>
+      <video src="assets/memories/touch.mp4" width="512" height="910" muted playsinline></video>
+      <video src="assets/memories/promise.mp4" width="478" height="850" muted playsinline></video>
+      <video src="assets/memories/laughter.mp4" width="720" height="404" muted playsinline></video>
+      <video src="assets/memories/glasses.mp4" width="512" height="910" muted playsinline></video>
+      <video src="assets/memories/flower.mp4" width="512" height="910" muted playsinline></video>
+      <video src="assets/memories/afternoon.mp4" width="720" height="404" muted playsinline></video>
+      <video src="assets/memories/shade.mp4" width="720" height="404" muted playsinline></video>
     </template>
 
     <audio id="score" src="assets/dhadak-soft.mp3" loop autoplay preload="auto"></audio>
-    <button id="sound" type="button" aria-label="Enable sound">
+    <button id="sound" class="glass" type="button" aria-label="Unmute music">
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M3 9H7L12 5V19L7 15H3Z"/>
         <path class="waves" d="M16 9Q19 12 16 15M19 6Q25 12 19 18"/>
         <path class="silent" d="M16 10L21 15M21 10L16 15"/>
       </svg>
     </button>
+    <button id="beginning" class="glass" type="button" aria-label="2020 — Our Beginning ♡" title="Skip to memories">
+      <span>2020</span> <span class="dash">—</span> <em>Our Beginning</em>
+      <svg viewBox="0 0 26 24" aria-hidden="true">
+        <path d="M13 22C11 19 1 13 1 7A6 6 0 0 1 13 6A6 6 0 0 1 25 7C25 13 15 19 13 22Z"/>
+      </svg>
+    </button>
+    <div id="modes" class="glass" role="group" aria-label="Memory playback" hidden>
+      <button type="button" data-mode="auto" aria-pressed="true">Auto</button>
+      <button type="button" data-mode="photos" aria-pressed="false">Photos</button>
+      <button type="button" data-mode="videos" aria-pressed="false">Videos</button>
+    </div>
   </main>
 </body>
 </html>
