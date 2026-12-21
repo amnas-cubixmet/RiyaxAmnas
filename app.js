@@ -210,9 +210,8 @@ document.addEventListener('visibilitychange', () => {
 function playBloom(stage, elapsed) {
   const surface = stage.querySelector('.rose');
   const source = document.getElementById('animation').content;
-  const video = source.querySelector('video').cloneNode();
+  const video = surface.querySelector('video');
   video.muted = video.defaultMuted = video.playsInline = true;
-  surface.append(video);
 
   function fallback() {
     if (!video.isConnected || elapsed() >= 10000) return;
@@ -222,9 +221,11 @@ function playBloom(stage, elapsed) {
   }
   video.onerror = fallback;
   video.addEventListener('playing', () => {
-    // Catch up after a late first frame or a mid-opening refresh.
+    // Allow a short buffering delay without jumping over the closed bud.
+    // A mid-opening refresh can resume directly at the saved position.
     const time = Math.min(9.94, elapsed() / 1000);
-    if (time - video.currentTime > .25) video.currentTime = time;
+    if (time - video.currentTime > 3) video.currentTime = time;
+    else if (time - video.currentTime > .25) video.playbackRate = (10 - video.currentTime) / (10 - time);
     video.classList.add('ready');
   }, { once: true });
   video.play().catch(fallback);
@@ -234,14 +235,17 @@ function startCinema() {
   const stage = document.getElementById('bloom');
   const key = 'riya-amnas.opening';
   const origin = performance.timeOrigin || Date.now() - performance.now();
-  let openedAt = origin;
+  // Navigation timing includes DNS, connection setup and HTML download.
+  // Start the first visit when the opening is ready to render instead.
+  const readyAt = origin + performance.now();
+  let openedAt = readyAt;
   let entered = false;
   try {
     const saved = sessionStorage.getItem(key);
     entered = saved === 'memories';
     const time = Number(saved);
-    if (time > 0 && time <= origin) openedAt = time;
-    else if (!entered) sessionStorage.setItem(key, String(origin));
+    if (time > 0 && time <= readyAt) openedAt = time;
+    else if (!entered) sessionStorage.setItem(key, String(readyAt));
   } catch {
     // Without session storage, this document has its own opening clock.
   }

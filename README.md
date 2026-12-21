@@ -15,7 +15,7 @@ Open http://localhost:8000. Vercel runs the same build and serves `dist`. The bu
 
 ## Playback
 
-The opening uses one clock, starting at the first navigation in a tab. The rose dissolves into the couple’s photograph and names at 10 seconds. Malayalam lines follow individually. At 30 seconds, **2025** fades in and can open the gallery immediately. At 45 seconds, the gallery opens automatically.
+The opening uses one clock starting when the page is ready to show the rose. Time spent connecting and downloading the page does not shorten the animation. The rose dissolves into the couple’s photograph and names at 10 seconds. Malayalam lines follow individually. At 30 seconds, **2025** fades in and can open the gallery immediately. At 45 seconds, the gallery opens automatically.
 
 The opening timestamp is stored in `sessionStorage`. Refreshing the tab resumes the opening or goes straight to the gallery if it was already entered. Open a fresh tab to watch the opening again.
 

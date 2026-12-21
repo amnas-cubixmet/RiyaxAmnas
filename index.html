@@ -8,21 +8,22 @@
   <title>RIYA × AMNAS</title>
   <link rel="icon" type="image/svg+xml" href="assets/heart.svg">
   <link rel="preload" as="image" href="assets/bud.webp" fetchpriority="high">
+  <link rel="stylesheet" href="style.css">
+  <script src="music.js" defer fetchpriority="high"></script>
+  <script src="app.js" defer fetchpriority="high"></script>
   <link rel="preload" as="font" href="assets/fonts/cormorant.woff2" type="font/woff2" crossorigin>
   <link rel="preload" as="font" href="assets/fonts/malayalam.woff2" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css">
-  <script src="music.js" defer></script>
-  <script src="app.js" defer></script>
 </head>
 <body>
   <audio id="score" src="assets/dhadak-soft.mp3" loop autoplay preload="auto"></audio>
   <main id="cinema" data-screen="loading" data-scene="bloom">
     <div id="bloom" aria-hidden="true">
-      <div class="rose"></div>
+      <div class="rose">
+        <video src="assets/bloom.mp4" width="1008" height="1008" preload="auto" muted playsinline
+               disablepictureinpicture disableremoteplayback></video>
+      </div>
       <div class="motes"></div>
       <template id="animation">
-        <video src="assets/bloom.mp4" width="1008" height="1008" muted playsinline
-               disablepictureinpicture disableremoteplayback></video>
         <img src="assets/bloom.webp" width="448" height="448" alt="">
       </template>
     </div>
