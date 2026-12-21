@@ -24,10 +24,9 @@
   user-select: none;
   -webkit-user-select: none;
   outline: 0;
-  transition: opacity 1.1s ease;
+  transition: opacity .46s ease;
 }
 #invitation:focus-visible .seal { outline: 2px solid var(--ivory); outline-offset: 8px; }
-#invitation.accepted { cursor: default; }
 #invitation picture, #invitation picture img, #invitation::after {
   position: absolute;
   inset: 0;
@@ -52,7 +51,7 @@
   flex-direction: column;
   z-index: 2;
   pointer-events: none;
-  transition: opacity .7s, transform 1s ease;
+  transition: opacity .32s, transform .46s ease;
 }
 .seal {
   position: relative;
@@ -95,7 +94,7 @@
 }
 .jewel::after { transform: rotate(90deg); }
 .jewel + .jewel { top: 82%; left: 95%; animation-delay: -2.3s; }
-.finger,.answer {
+.finger {
   position: absolute;
   top: 18%;
   left: 21%;
@@ -105,14 +104,6 @@
   filter: drop-shadow(0 0 6px #ffad4db3);
 }
 .finger { animation: shimmer 3.2s ease-in-out infinite alternate; }
-.answer { opacity: 0; }
-.accepted .finger { animation: acknowledge .85s ease both; }
-.accepted .answer { opacity: 1; }
-.accepted .answer path {
-  stroke-dasharray: 1;
-  animation: writeHeart 2.1s .3s var(--ease) both;
-}
-.accepted .seal { animation: pulse 2.6s ease-in-out infinite alternate; }
 .pointer {
   position: absolute;
   top: 79%;
@@ -122,7 +113,6 @@
   animation: hoverArrow 2.7s ease-in-out infinite;
   transition: opacity .55s;
 }
-.accepted .pointer { opacity: 0; }
 .call {
   margin-top: calc(.45 * var(--diameter));
   font-size: min(10.3vw, calc(6.5 * var(--vh)), 62px);
@@ -171,9 +161,6 @@
 
 @keyframes silk { from { transform: scale(1); } to { transform: scale(1.065) translateY(-1.2%); } }
 @keyframes shimmer { from { opacity: .84; } to { opacity: 1; } }
-@keyframes pulse { to { transform: scale(1.055); } }
-@keyframes writeHeart { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; fill: #ff9b6644; } }
-@keyframes acknowledge { to { opacity: 0; transform: scale(.84); } }
 @keyframes hoverArrow { 50% { transform: translate(-6%,-8%) rotate(4deg); } }
 @keyframes ripple { from { opacity: .86; } to { opacity: 0; transform: scale(1.78); } }
 @keyframes glint { from { opacity: .52; transform: scale(.7); } to { opacity: 1; transform: scale(1.12); } }
@@ -194,8 +181,7 @@
   .call { font-size: calc(8.2 * var(--vh)); }
 }
 @media (prefers-reduced-motion: reduce) {
-  #invitation picture img,.accepted .seal,.pointer,.jewel { animation: shimmer 4s ease-in-out infinite alternate; }
-  .accepted .pointer { animation: acknowledge .6s both; }
+  #invitation picture img,.pointer,.jewel { animation: shimmer 4s ease-in-out infinite alternate; }
   .orbit { animation: glimmer 5s ease-in-out infinite; }
   #petals i { top: var(--rest); animation: glimmer 7s var(--delay) ease-in-out infinite; }
   #petals svg { animation: quietPetal 9s var(--delay) ease-in-out infinite alternate; }

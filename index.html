@@ -7,6 +7,7 @@
   <meta name="robots" content="noindex,nofollow">
   <title>RIYA × AMNAS</title>
   <link rel="icon" type="image/svg+xml" href="assets/heart.svg">
+  <link rel="preload" as="image" href="assets/bud.webp" fetchpriority="high">
   <link rel="preload" as="font" href="assets/fonts/italic.woff2" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="invitation.css">
@@ -35,9 +36,6 @@
             <path d="M27 93C51 67 39 48 49 48C55 48 49 78 69 97"/>
             <path d="M35 98C43 88 47 78 49 65M51 76C53 87 58 95 62 101M43 101L49 89L54 102"/>
           </svg>
-          <svg class="answer" viewBox="0 0 100 96" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round">
-            <path pathLength="1" d="M50 83C38 70 7 53 7 30C7 7 38 1 50 24C62 1 93 7 93 30C93 53 62 70 50 83Z"/>
-          </svg>
           <span class="jewel"></span><span class="jewel"></span>
           <svg class="pointer" viewBox="0 0 88 98" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2">
             <path d="M72 88C87 47 59 17 14 18M32 5Q24 13 11 18L31 32"/>
@@ -51,9 +49,11 @@
     </button>
     <div id="bloom" aria-hidden="true">
       <div class="rose">
-        <video src="assets/bloom.mp4" width="1152" height="1152" preload="auto" muted playsinline
+        <video src="assets/bloom.mp4" poster="assets/bud.webp" width="1152" height="1152" preload="auto" muted playsinline
                disablepictureinpicture disableremoteplayback></video>
+        <canvas width="400" height="400"></canvas>
       </div>
+      <img id="rose-frames" hidden src="assets/rose-frames.webp" decoding="async" alt="">
       <div class="motes"></div>
       <template id="animation">
         <img src="assets/bloom.webp" width="512" height="512" alt="">

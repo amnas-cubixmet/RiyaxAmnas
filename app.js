@@ -131,36 +131,80 @@ function lightCue() {
   });
 }
 
+// The silent movie and the static frames come from the same 3D render.
+// Never wait for playback permission or restart the bud when a movie stalls.
 function beginBloom() {
+  const start = clock();
   cinema.dataset.screen = 'loading';
   cinema.dataset.scene = 'bloom';
   invitation.inert = true;
-  setTimeout(() => invitation.remove(), 1200);
-  const start = clock();
+  setTimeout(() => invitation.remove(), 520);
   const surface = bloom.querySelector('.rose');
   const video = surface.querySelector('video');
-  function fallback() {
-    if (!video.isConnected || clock() - start >= 10000) return;
-    const animation = document.getElementById('animation').content.querySelector('img').cloneNode();
-    animation.onload = () => animation.classList.add('ready');
-    surface.replaceChildren(animation);
+  const canvas = surface.querySelector('canvas');
+  const sheet = document.getElementById('rose-frames');
+  let drawing, lastFrame = 0;
+  let active = true;
+
+  function draw(index, opacity) {
+    const size = canvas.width;
+    drawing.globalAlpha = opacity;
+    drawing.drawImage(sheet, index % 8 * size, Math.floor(index / 8) * size,
+      size, size, 0, 0, size, size);
   }
+
+  function useAnimatedImage() {
+    const image = document.getElementById('animation').content.querySelector('img').cloneNode();
+    image.onload = () => image.classList.add('ready');
+    surface.append(image);
+  }
+
+  // A 'playing' event can precede a frozen first frame in mobile WebKit.
+  // Check the picture throughout the bloom, including after returning to the tab.
+  function observeFrame(_, frame) {
+    lastFrame = frame.mediaTime;
+    if (active) video.requestVideoFrameCallback(observeFrame);
+  }
+
+  function paint() {
+    const elapsed = clock() - start;
+    if (!active || state.hiddenAt !== null) return;
+    const time = video.requestVideoFrameCallback ? lastFrame : video.currentTime;
+    if (time > 0 && Math.abs(time * 1000 - elapsed) < 420) {
+      video.classList.add('ready');
+      canvas.classList.remove('ready');
+      return;
+    }
+    if (elapsed < 260 || !sheet.complete) return;
+    if (!drawing) drawing = canvas.getContext('2d', { alpha: false });
+    if (!sheet.naturalWidth || !drawing) {
+      clearInterval(frameTimer);
+      useAnimatedImage();
+      return;
+    }
+    // Blend neighbouring frames at the current foreground time. Static
+    // images still work when the OS blocks autoplay or animated WebP.
+    const frame = Math.min(47, elapsed * 24 / 5000);
+    const left = Math.floor(frame);
+    draw(left, 1);
+    if (left < 47) draw(left + 1, frame - left);
+    canvas.classList.add('ready');
+  }
+
   video.muted = true;
-  video.onerror = fallback;
-  // A stalled media request may never reject the play promise.
-  const waitForFrame = setTimeout(() => {
-    if (!video.classList.contains('ready') && !document.hidden) fallback();
-  }, 1400);
+  video.requestVideoFrameCallback?.(observeFrame);
   video.addEventListener('playing', () => {
-    clearTimeout(waitForFrame);
-    const elapsed = Math.min(9.95, (clock() - start) / 1000);
-    if (elapsed > 2) video.currentTime = elapsed;
-    else if (elapsed > .10) video.playbackRate = 10 / (10 - elapsed);
     video.classList.add('ready');
+    const elapsed = (clock() - start) / 1000;
+    if (elapsed < 9.8 && elapsed - video.currentTime > .35) video.currentTime = elapsed;
   }, { once: true });
-  video.play().catch(fallback);
+  video.play().catch(() => {}); // paint() covers rejected and pending play requests.
+  // The animation frame queue can be throttled for seconds on mobile.
+  // Sample the clock on a bounded timer so a late frame never adds delay.
+  const frameTimer = setInterval(paint, 1000 / (lightDevice ? 15 : 24));
   schedule(10000 - (clock() - start), () => {
-    clearTimeout(waitForFrame);
+    active = false;
+    clearInterval(frameTimer);
     cinema.dataset.screen = 'intro';
     setTimeout(() => { bloom.remove(); document.getElementById('petals').remove(); }, 1300);
     showLine(0);
@@ -392,10 +436,8 @@ window.addEventListener('pageshow', resume);
 
 addDetails();
 intro.querySelectorAll('.names, .line, .promise').forEach(letter);
-const invitedAt = clock();
+// Both media elements must start in this gesture, even on a very early tap.
 invitation.addEventListener('click', () => {
+  beginBloom();
   soundtrack.start();
-  invitation.classList.add('accepted');
-  invitation.setAttribute('aria-disabled', 'true');
-  schedule(Math.max(0, 15000 - (clock() - invitedAt)), beginBloom);
 }, { once: true });

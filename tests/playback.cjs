@@ -51,7 +51,7 @@ async function check(browser, url, reducedMotion) {
     await start.waitFor();
     assert.ok(await page.evaluate(() => {
       window.song = document.querySelector('audio');
-      window.ready = performance.now();
+      document.addEventListener('click', () => { window.tapped = performance.now(); }, {capture: true, once: true});
       return song.paused && song.loop && !song.controls && document.getAnimations().length > 0;
     }));
     await start.tap();
@@ -60,7 +60,7 @@ async function check(browser, url, reducedMotion) {
     await page.waitForFunction(() => window.filmSound > .01, null, {timeout: 90000});
     const result = await page.evaluate(() => ({
       cues, count: printsSeen.size, lowestMusic, pauses,
-      elapsed: cues[0][1] - ready,
+      elapsed: cues[0][1] - tapped,
       persistent: song === document.querySelector('audio') && !song.paused && song.currentTime > 30,
       inline: document.querySelector('.playing video').playsInline,
       controls: document.querySelectorAll('button, [controls]').length,
@@ -70,7 +70,7 @@ async function check(browser, url, reducedMotion) {
     assert.deepEqual(result.cues.map(([name]) => name), [
       'bloom', 'names', 'walk', 'wish', 'future', 'preview', 'finale', 'photos', 'videos'
     ]);
-    assert.ok(result.elapsed >= 14000);
+    assert.ok(result.elapsed >= 0 && result.elapsed < 500);
     assert.ok(Math.abs(result.cues[1][1] - result.cues[0][1] - 10000) < 500);
     assert.equal(result.count, 3);
     assert.ok(result.persistent && result.inline && result.lowestMusic < .2 && !result.pauses);

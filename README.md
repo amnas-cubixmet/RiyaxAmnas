@@ -15,8 +15,8 @@ Open http://localhost:8000. Vercel serves the same `dist` directory. The build p
 
 ## Timing
 
-- Touch anywhere on the invitation, click, or focus it and press Enter or Space. The first activation starts Dhadak and changes the fingerprint to a heart.
-- The invitation stays for at least 15 seconds of foreground time. An early tap counts. A later tap starts the bloom immediately.
+- Touch anywhere on the invitation, click, or focus it and press Enter or Space. The first activation starts Dhadak and the bloom in the same gesture.
+- The invitation waits indefinitely for a tap. There is no delay after the tap.
 - The bloom lasts 10 seconds. The outer petals begin opening after two seconds, the heart opens from five seconds and the fully open flower holds for the last two seconds.
 - The names, Malayalam lines, collage and closing promise lead directly into the gallery. Cuts use the song position and a local tempo map. Malayalam reveals use grapheme clusters, with intact words on older engines.
 - Three prints appear for about five seconds each. Nine films follow in order, then the first print returns. Each film advances on its actual end. Only the next film is preloaded.
@@ -35,7 +35,7 @@ If a browser rejects audible inline video, the player can decode the clip’s or
 
 The permanent backdrop is `assets/hands.jpeg`. The three prints and the film order are declared in `index.html`. Keep the source dimensions accurate, and use `data-silent` only for files with no soundtrack. Cormorant Garamond and Noto Serif Malayalam are served locally under the licence in `assets/fonts/OFL.txt`.
 
-The rose is an offline 3D render. `art/rose.cpp` models the individual petals, sepals, stem, leaves and dew, with moving light, shadows and depth of field. The page plays a silent 24 fps H.264 render and keeps the bud visible while it buffers. An animated WebP of the same sequence is available if playback fails. Phones do not need a WebGL context.
+The rose is an offline 3D render. `art/rose.cpp` models the individual petals, sepals, stem, leaves and dew, with moving light, shadows and depth of field. The page plays a silent 24 fps H.264 render and keeps the bud visible while it buffers. A compact sheet of 48 frames follows the same foreground clock if playback is blocked, late or frozen. An animated WebP provides a last fallback if the sheet or canvas is unavailable. Phones do not need a WebGL context.
 
 The production build uses the checked-in artwork. To regenerate it, use a C++17 compiler with OpenMP, FFmpeg with libx264 and libwebp, and at least 2.5 GiB of temporary space.
 

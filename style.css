@@ -58,13 +58,13 @@ body {
     #11060d;
   transition: opacity 1.15s ease-in-out;
 }
-#cinema:not([data-screen="loading"]) #bloom { opacity: 0; }
+[data-screen="intro"] #bloom { opacity: 0; }
 [data-screen="invite"] .backdrop, [data-screen="invite"] .veil { visibility: hidden; }
 [data-screen="invite"] .motes,
 :is([data-screen="loading"],[data-screen="invite"]) #lights { display: none; }
 [data-screen="loading"] .rose { animation: budRise 2s var(--ease) both; }
 @keyframes budRise {
-  from { opacity: .15; transform: translate(-50%,-47%) scale(.94); }
+  from { opacity: .85; transform: translate(-50%,-47%) scale(.94); }
   to { opacity: 1; transform: translate(-50%,-50%); }
 }
 .rose {
@@ -79,6 +79,8 @@ body {
   mask-image: radial-gradient(closest-side, black 84%, transparent 100%);
 }
 .rose > * {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
@@ -493,7 +495,7 @@ body {
 @keyframes softTurn { 0% { opacity: 1; z-index: 4; } 48% { opacity: 0; z-index: 4; } 49% { opacity: 0; z-index: 1; } 100% { opacity: 1; z-index: 1; } }
 @media (prefers-reduced-motion: reduce) {
   #lights i,:is(.motes,.dust) i { animation-name: softDrift; }
-  [data-screen="loading"] .rose { animation-name: softEntry; }
+  [data-screen="loading"] .rose { animation-name: stillLight; }
   [data-screen="intro"] .backdrop,[data-screen="memories"] .backdrop { animation-name: stillLight; }
   .phrase.active { animation-name: quietText; }
   .active .names > span:first-child, .active .names > span:last-child,
