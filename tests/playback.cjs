@@ -39,6 +39,8 @@ async function check(browser, url, reducedMotion) {
         setInterval(() => {
           monitor.getFloatTimeDomainData(sample);
           window.filmSound = Math.max(window.filmSound, ...sample);
+          window.filmLevel = node.gain.value;
+          window.musicLevel = buses[1].gain.value;
           window.lowestMusic = Math.min(window.lowestMusic, buses[1].gain.value);
         }, 80);
       }
@@ -63,7 +65,7 @@ async function check(browser, url, reducedMotion) {
       elapsed: cues[0][1] - tapped,
       persistent: song === document.querySelector('audio') && !song.paused && song.currentTime > 30,
       inline: document.querySelector('.playing video').playsInline,
-      controls: document.querySelectorAll('button, [controls]').length,
+      controls: document.querySelectorAll('button:not(#film-sound), [controls]').length,
       overflow: document.documentElement.scrollWidth > innerWidth
     }));
     assert.deepEqual(errors, []);
@@ -75,6 +77,21 @@ async function check(browser, url, reducedMotion) {
     assert.equal(result.count, 3);
     assert.ok(result.persistent && result.inline && result.lowestMusic < .2 && !result.pauses);
     assert.ok(!result.controls && !result.overflow);
+    const speaker = page.getByRole('button', { name: 'Video sound' });
+    await speaker.waitFor();
+    assert.equal(await speaker.getAttribute('aria-pressed'), 'true');
+    const tapSpeaker = async () => {
+      const box = await speaker.boundingBox();
+      assert.ok(box && box.width >= 44 && box.height >= 44);
+      await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+    };
+    const before = await page.evaluate(() => song.currentTime);
+    await tapSpeaker();
+    await page.waitForFunction(() => window.filmLevel < .001 && window.musicLevel > .35, null, {timeout: 4000});
+    assert.equal(await speaker.getAttribute('aria-pressed'), 'false');
+    await tapSpeaker();
+    await page.waitForFunction(() => window.filmLevel > .5, null, {timeout: 4000});
+    assert.ok(await page.evaluate(t => !window.pauses && !song.paused && song.currentTime > t, before));
     console.log('Playback passed', reducedMotion);
   } finally {
     await page.close();

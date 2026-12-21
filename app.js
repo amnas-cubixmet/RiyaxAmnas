@@ -9,11 +9,12 @@ const photos = document.getElementById('photos');
 const prints = [...photos.querySelectorAll('.print')];
 const films = document.getElementById('films');
 const clips = [...document.getElementById('reel').content.children];
+const filmSound = document.getElementById('film-toggle').content.querySelector('button');
 
 const lightDevice = (navigator.deviceMemory || 8) <= 4 || (navigator.hardwareConcurrency || 8) <= 4 ||
   navigator.connection?.saveData;
 const state = { hiddenAt: document.hidden ? performance.now() : null, suspended: 0,
-  active: null, queued: null, pending: null };
+  active: null, queued: null, pending: null, videoSound: true };
 const clock = () => (state.hiddenAt ?? performance.now()) - state.suspended;
 
 // A single pending scene cue counts only time in the foreground.
@@ -246,9 +247,11 @@ function showStage(name) {
 
 function showPhoto(index) {
   if (index === 0) {
+    filmSound.remove();
     retire(state.active);
     state.active = null;
     showStage('photos');
+    preload(0);
   }
   prints.forEach((print, i) => {
     const slot = (i - index + prints.length) % prints.length;
@@ -258,9 +261,35 @@ function showPhoto(index) {
   });
   lightCue();
   const last = index === prints.length - 1;
-  if (last) preload(0);
   schedule(soundtrack.onBeat(5000), () => last ? playNext() : showPhoto(index + 1));
 }
+
+// The preference follows the entire reel, including retries and later loops.
+// The soundtrack has a separate output and is never muted by this button.
+function reflectSound(clip) {
+  const audible = state.videoSound && !clip.requiresTap;
+  filmSound.setAttribute('aria-pressed', String(audible));
+  filmSound.title = audible ? 'Mute video sound' : 'Enable video sound';
+}
+
+filmSound.addEventListener('click', () => {
+  const clip = state.active;
+  if (!clip || !clip.frame.contains(filmSound)) return;
+  state.videoSound = clip.requiresTap || !state.videoSound;
+  clip.requiresTap = false;
+  reflectSound(clip);
+  // The alternate decoded track always needs muted native pictures.
+  clip.video.muted = !state.videoSound || !!clip.buffer;
+  if (!state.videoSound) {
+    soundtrack.stopClip();
+  } else {
+    soundtrack.resume();
+    if (!clip.video.paused && !clip.video.ended) {
+      soundtrack.mix(clip);
+      soundtrack.syncTrack(clip);
+    }
+  }
+});
 
 // Load just the next clip, keeping the previous still visible until the
 // new decoder has produced a frame. No timers guess how long a clip is.
@@ -269,12 +298,12 @@ function createClip(index) {
   const video = clips[index].cloneNode();
   const clip = { frame, video, index, controller: new AbortController() };
   frame.className = video.height > video.width ? 'frame portrait' : 'frame';
-  video.muted = false;
+  video.muted = !state.videoSound;
   video.playsInline = true;
   video.disablePictureInPicture = true;
   video.disableRemotePlayback = true;
   video.preload = 'auto';
-  frame.append(video);
+  frame.append(video, document.getElementById('ink').content.cloneNode(true));
   return clip;
 }
 
@@ -282,7 +311,7 @@ function preload(index) {
   const clip = createClip(index);
   state.queued = clip;
   clip.video.load();
-  soundtrack.prepare(clip);
+  if (state.videoSound) soundtrack.prepare(clip);
 }
 
 function retire(clip) {
@@ -303,13 +332,13 @@ function retire(clip) {
   }, 900);
 }
 
-function playNext(retryAt = null) {
-  const previous = state.active;
-  const clip = retryAt === null ? state.queued : createClip(previous.index);
+function playNext(retryAt = null, previous = state.active) {
+  const clip = retryAt === null ? state.queued : createClip(state.active.index);
   if (!clip) return;
   if (retryAt === null) state.queued = null;
   const { video, frame, index, controller } = clip;
   state.active = clip;
+  video.muted = !state.videoSound;
   const events = { signal: controller.signal };
   const last = index === clips.length - 1;
   let shown = false;
@@ -327,6 +356,19 @@ function playNext(retryAt = null) {
       playNext();
     }
   }
+  // WebKit can abandon a detached preload before it delivers a first
+  // frame. Keep the last visible picture until a fresh decoder is ready.
+  function recover() {
+    if (done || state.active !== clip) return;
+    if (retryAt !== null) return advance();
+    const position = video.currentTime;
+    done = true;
+    controller.abort();
+    video.pause();
+    soundtrack.stopClip();
+    if (!shown) retire(clip);
+    playNext(position, shown ? clip : previous);
+  }
   function watch(stalled = 0) {
     if (done) return;
     // On some decoders the last audio packet precedes the last video
@@ -336,17 +378,7 @@ function playNext(retryAt = null) {
       if (video.ended) return advance();
       if (Math.abs(video.currentTime - position) > .01) return watch();
       if ((position > 0 && video.duration - position < 2) || stalled >= 9) return advance();
-      // Some mobile decoders stop consuming a preloaded stream after
-      // the first frame. Keep that frame visible and give a fresh inline
-      // decoder one attempt at the same position, preserving the queue.
-      if (shown && stalled >= 1 && retryAt === null) {
-        done = true;
-        controller.abort();
-        video.pause();
-        soundtrack.stopClip();
-        playNext(position);
-        return;
-      }
+      if (stalled >= (shown ? 1 : 2) && retryAt === null) return recover();
       watch(stalled + 1);
     });
   }
@@ -354,13 +386,21 @@ function playNext(retryAt = null) {
     if (state.active !== clip || done || document.hidden) return;
     clearTimeout(state.pending?.timer);
     state.pending = null;
-    soundtrack.mix(clip);
-    soundtrack.syncTrack(clip);
+    if (state.videoSound && !clip.requiresTap) {
+      soundtrack.mix(clip);
+      soundtrack.syncTrack(clip);
+    }
     watch();
     if (shown) return;
     shown = true;
     showStage('videos');
     frame.classList.add('playing');
+    if (video.hasAttribute('data-silent')) filmSound.remove();
+    else {
+      reflectSound(clip);
+      frame.append(filmSound);
+    }
+    lightCue();
     retire(previous);
     if (!last && !state.queued) preload(index + 1);
   }
@@ -370,7 +410,7 @@ function playNext(retryAt = null) {
     soundtrack.stopClip();
     watch();
   }, events);
-  video.addEventListener('error', advance, events);
+  video.addEventListener('error', recover, events);
   video.addEventListener('pause', () => {
     if (!done && state.hiddenAt === null && !document.hidden && !video.ended) {
       soundtrack.stopClip();
@@ -379,23 +419,27 @@ function playNext(retryAt = null) {
   }, events);
   clip.play = async () => {
     if (state.hiddenAt !== null || document.hidden || done || state.active !== clip) return;
-    if (video.ended || video.error) return advance();
+    if (video.ended) return advance();
+    if (video.error) return recover();
     watch();
     try {
       await video.play();
     } catch (error) {
       if (state.hiddenAt !== null || document.hidden || done) return;
-      if (error.name !== 'NotAllowedError' || video.muted) return advance();
+      if (error.name !== 'NotAllowedError' || video.muted) return recover();
       // Some WebKit policies permit only muted inline pictures. Send the
       // clip's original audio through the context unlocked by the first tap.
       video.muted = true;
       try {
         await soundtrack.separateTrack(clip);
+        clip.requiresTap = !clip.buffer;
       } catch {
-        if (!done && !controller.signal.aborted) video.muted = false;
+        // If the audio decoder is unavailable, keep the picture moving.
+        // The speaker can still enable native sound in a direct gesture.
+        clip.requiresTap = true;
       }
       if (state.hiddenAt !== null || document.hidden || done || controller.signal.aborted) return;
-      video.play().catch(advance);
+      video.play().catch(recover);
     }
   };
   if (retryAt !== null) {

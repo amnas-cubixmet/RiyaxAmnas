@@ -1,6 +1,6 @@
 # RIYA × AMNAS
 
-One static page with a single full-screen invitation. All media, fonts and animations are served from this repository. There is no database, account system or editor.
+One static page with a full-screen invitation and a sound toggle on audible films. All media, fonts and animations are served from this repository. There is no database, account system or editor.
 
 ## Build and preview
 
@@ -27,7 +27,7 @@ Open http://localhost:8000. Vercel serves the same `dist` directory. The build p
 
 A single looping `audio` element plays the existing stereo `assets/dhadak.mp3`, trimmed to roughly two seconds before the first vocal. The original standalone `dhadak-soft.mp3` URL is preserved. The site never plays both.
 
-The Web Audio mixer measures the film soundtrack independently. It lowers the music under audible sections, holds the level through short pauses, then eases back up. A compressor and output headroom protect the combined signal. Eight films have audio. The original `glasses.mp4` has no audio stream, so the music plays at its usual level.
+The Web Audio mixer measures the film soundtrack independently. It lowers the music under audible sections, holds the level through short pauses, then eases back up. A compressor and output headroom protect the combined signal. Eight films have audio. The speaker in the bottom right of the print toggles only the film audio. Sound starts enabled and the choice carries over to later films and loops until reload. The original `glasses.mp4` has no audio stream, so the music plays at its usual level.
 
 If a browser rejects audible inline video, the player can decode the clip’s original track in the context opened by the first touch and sync it to the picture. This requires browser support for the file’s audio codec. Without Web Audio, the player uses native volume settings where the browser permits them.
 

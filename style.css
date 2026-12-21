@@ -349,39 +349,74 @@ body {
 [data-scene="preview"] #photos { animation: preview var(--duration) both; }
 [data-screen="intro"]:not([data-scene="preview"]) #photos { transition: none; }
 
+/* Keep the inline decoder in layout during the handoff from the last
+   print. The parent remains transparent until a real frame is playing. */
 #films {
+  visibility: visible;
   width: min(40vw, calc(108 * var(--vh)));
   aspect-ratio: 16/9;
   left: 77%;
+  perspective: 1100px;
 }
 .frame {
   position: absolute;
   top: 50%;
   left: 50%;
   width: 100%;
-  padding: clamp(10px, 1.35vw, 20px) 2px;
-  border-radius: 4px;
-  background: #170e12;
-  box-shadow: 0 28px 62px -12px #12020bd1, inset 0 0 0 1px #e5c08d52;
-  transform: translate(-50%, -48%) scale(.965);
+  padding: clamp(6px, 1vw, 12px);
+  padding-bottom: 44px;
+  border-radius: 3px;
+  background: linear-gradient(125deg, #fffdf7, #fff9ef 65%, #f5e7d7);
+  box-shadow: 0 22px 48px -10px #19040f7d, 0 4px 14px #16070c54;
+  transform: translate(-48%, -44%) rotateY(-12deg) rotate(3deg) scale(.94);
   opacity: 0;
   transition: opacity .65s ease, transform 1.05s var(--ease);
   pointer-events: none;
 }
-.frame::before, .frame::after {
-  content: "";
-  position: absolute;
-  width: 96%;
-  height: clamp(4px, .48vw, 7px);
-  left: 2%;
-  background: repeating-linear-gradient(90deg, #eac49996 0 8px, transparent 8px 16px);
-}
-.frame::before { top: clamp(3px, .44vw, 6.5px); }
-.frame::after { bottom: clamp(3px, .44vw, 6.5px); }
 .frame.portrait { width: min(24vw, calc(35 * var(--vh))); }
 .frame.playing { opacity: 1; transform: translate(-50%, -50%); }
-.frame.retiring { transform: translate(-50%, -51%) scale(1.025); }
+.frame.retiring { transform: translate(-53%, -54%) rotateY(9deg) rotate(-3deg); }
 .frame video { display: block; width: 100%; height: auto; pointer-events: none; }
+.frame .ink {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  width: min(28%, 42px);
+  height: 20px;
+  transform: translateX(-50%);
+}
+.frame.playing .ink path { stroke-dasharray: 220; animation: sketch 1.2s var(--ease) both; }
+#film-sound {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 44px;
+  height: 44px;
+  padding: 7px;
+  border: 0;
+  border-radius: 50%;
+  color: #ffedce;
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.frame.playing #film-sound { pointer-events: auto; }
+#film-sound:focus-visible { outline: 2px solid #701532; outline-offset: -5px; }
+#film-sound svg {
+  display: block;
+  width: 100%;
+  padding: 6px;
+  background: #68192f;
+  border-radius: 50%;
+  transition: background-color .25s;
+}
+#film-sound[aria-pressed="false"] svg { background: #665457; }
+#film-sound[aria-pressed="true"] .cross,
+#film-sound[aria-pressed="false"] .waves { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  [data-scene="videos"] #films { animation: float 8s ease-in-out infinite alternate; }
+}
 @keyframes unveil {
   0% { opacity: .45; transform: scale(1.08); }
   11% { opacity: 1; transform: scale(1.042); }
@@ -451,7 +486,7 @@ body {
   }
   #photos { --paper: min(58vw, calc(27 * var(--vh))); }
   #films { width: min(89vw, calc(66 * var(--vh))); }
-  .frame.portrait { width: min(52vw, calc(23 * var(--vh))); }
+  .frame.portrait { width: min(54vw, calc(25 * var(--vh))); }
   [data-screen="intro"] #photos {
     --paper: min(44vw, calc(25 * var(--vh)));
     top: max(36%, calc(var(--top) + 26 * var(--vh)));
@@ -464,7 +499,7 @@ body {
   .signature .ornament { display: none; }
   .signature .names { font-size: min(9vw, calc(5.5 * var(--vh))); }
   #photos { --paper: min(58vw, calc(25 * var(--vh))); }
-  .frame.portrait { width: calc(21 * var(--vh)); }
+  .frame.portrait { width: calc(23 * var(--vh)); }
 }
 @media (orientation: landscape) and (max-height: 600px) {
   #cinema { --edge: 10px; }

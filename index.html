@@ -108,6 +108,17 @@
     </div>
     <div id="films" class="stage" aria-hidden="true"></div>
 
+    <template id="film-toggle">
+      <button type="button" id="film-sound" aria-label="Video sound" aria-pressed="true" title="Mute video sound">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 9h4l5-4v14l-5-4H3z"/>
+          <path class="waves" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5a9.5 9.5 0 0 1 0 14"/>
+          <path class="cross" d="m16 9 5.5 6m0-6L16 15"/>
+        </svg>
+      </button>
+    </template>
+
     <template id="ink">
       <svg class="ink" viewBox="0 0 104 52" aria-hidden="true">
         <path d="M5 38C24 35 43 36 60 46C52 39 26 17 37 9C43 4 50 14 51 19C56 8 67 0 71 8C76 18 55 36 51 41C63 35 79 32 99 33"/>
