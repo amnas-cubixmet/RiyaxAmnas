@@ -165,6 +165,7 @@ async function fullMedia(media, level, event) {
     if (!response.ok) throw new Error('Asset unavailable');
     url = URL.createObjectURL(await response.blob());
     const old = media.getAttribute('src');
+    media.preload = 'auto';
     media.src = url;
     if (old?.startsWith('blob:')) URL.revokeObjectURL(old);
     media.load();
@@ -187,6 +188,7 @@ async function readyOpening() {
   const canvas = bloom.querySelector('canvas');
   const drawing = canvas.getContext('2d', {alpha: false});
   const first = createClip(0);
+  first.video.muted = true;
   first.video.preload = 'metadata';
   first.video.load();
   const [video, sheet, music, images, fonts, metadata] = await Promise.allSettled([

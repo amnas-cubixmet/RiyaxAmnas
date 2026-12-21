@@ -50,7 +50,7 @@ Only publish media cleared for public access. Anyone with the site or repository
 
 ## Browser check
 
-With a local preview running and Playwright plus its browser binaries installed for development, run the following checks. Each runs in real time through the first audible film and measures the soundtrack and picture separately.
+With a local preview running and Playwright plus its browser binaries installed for development, run the following checks. Each runs through the first audible film and the complete memory loop, measuring the soundtrack and picture separately. Pass a fourth argument (normal, slow or fallback) to simulate delayed asset requests or a blocked rose video.
 
 ```sh
 node tests/playback.cjs chromium no-preference

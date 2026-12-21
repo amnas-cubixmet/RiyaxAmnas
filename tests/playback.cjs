@@ -67,7 +67,7 @@ async function check(browser, url, reducedMotion, network = 'normal') {
     await start.tap();
     await page.waitForFunction(() => !song.paused && song.currentTime > 0, null, {timeout: 8000});
     await page.waitForFunction(() => document.querySelector('#cinema').dataset.scene === 'bloom');
-    assert.equal(await start.isVisible(), false);
+    await start.waitFor({state: 'hidden', timeout: 3000});
     await page.waitForFunction(() => document.querySelector('#cinema').dataset.bloomComplete === 'true', null, {timeout: 40000});
     if (network === 'fallback') assert.equal(await page.locator('#cinema').getAttribute('data-bloom-renderer'), 'frames');
     await page.waitForFunction(() => window.filmSound > .01, null, {timeout: 90000});
@@ -88,7 +88,10 @@ async function check(browser, url, reducedMotion, network = 'normal') {
     assert.equal(result.count, 3);
     assert.ok(result.persistent && result.inline && result.lowestMusic < .2 && !result.pauses);
     assert.ok(!result.controls && !result.overflow);
-    console.log('Playback passed', reducedMotion);
+    await page.waitForFunction(() => window.cues.filter(cue => cue[0] === 'photos').length >= 2,
+      null, {timeout: 240000});
+    assert.ok(await page.evaluate(() => !song.paused && song.loop && document.querySelectorAll('button,[controls]').length === 0));
+    console.log('Playback and memory loop passed', reducedMotion, network);
   } finally {
     await page.close();
   }
