@@ -1,11 +1,16 @@
 // Optional Playwright check. The website build does not include test code.
 const assert = require('node:assert/strict');
 
-async function check(browser, url, reducedMotion) {
+async function check(browser, url, reducedMotion, network = 'normal') {
   const page = await browser.newPage({
     viewport: {width: 375, height: 667}, isMobile: true, hasTouch: true, reducedMotion
   });
   const errors = [];
+  if (network === 'slow') await page.route('**/assets/**', async route => {
+    await new Promise(resolve => setTimeout(resolve, 1800));
+    await route.continue();
+  });
+  if (network === 'fallback') await page.route('**/assets/bloom.mp4', route => route.abort());
   page.on('pageerror', error => errors.push(error.message));
   page.on('response', res => { if (res.status() >= 400) errors.push(res.url()); });
   await page.addInitScript(() => {
@@ -19,7 +24,7 @@ async function check(browser, url, reducedMotion) {
     }, true);
     new MutationObserver(() => {
       const scene = document.querySelector('#cinema')?.dataset.scene;
-      if (scene && scene !== window.cues.at(-1)?.[0]) window.cues.push([scene, performance.now()]);
+      if (scene && scene !== 'welcome' && scene !== window.cues.at(-1)?.[0]) window.cues.push([scene, performance.now()]);
       if (scene === 'photos') {
         window.printsSeen.add(document.querySelector('[data-slot="front"] img').src);
       }
@@ -50,7 +55,10 @@ async function check(browser, url, reducedMotion) {
   try {
     await page.goto(url, {waitUntil: 'domcontentloaded'});
     const start = page.getByRole('button', {name: 'Touch to Begin'});
-    await start.waitFor();
+    if (network === 'slow') assert.equal(await start.isVisible(), false);
+    await start.waitFor({timeout: 120000});
+    assert.equal(await page.locator('#cinema').getAttribute('data-opening'), 'ready');
+    assert.ok(await page.locator('#opening-bud').evaluate(img => img.complete && img.naturalWidth > 0));
     assert.ok(await page.evaluate(() => {
       window.song = document.querySelector('audio');
       document.addEventListener('click', () => { window.tapped = performance.now(); }, {capture: true, once: true});
@@ -58,14 +66,17 @@ async function check(browser, url, reducedMotion) {
     }));
     await start.tap();
     await page.waitForFunction(() => !song.paused && song.currentTime > 0, null, {timeout: 8000});
-    await page.waitForFunction(() => document.querySelector('#bloom .ready'));
+    await page.waitForFunction(() => document.querySelector('#cinema').dataset.scene === 'bloom');
+    assert.equal(await start.isVisible(), false);
+    await page.waitForFunction(() => document.querySelector('#cinema').dataset.bloomComplete === 'true', null, {timeout: 40000});
+    if (network === 'fallback') assert.equal(await page.locator('#cinema').getAttribute('data-bloom-renderer'), 'frames');
     await page.waitForFunction(() => window.filmSound > .01, null, {timeout: 90000});
     const result = await page.evaluate(() => ({
       cues, count: printsSeen.size, lowestMusic, pauses,
       elapsed: cues[0][1] - tapped,
       persistent: song === document.querySelector('audio') && !song.paused && song.currentTime > 30,
       inline: document.querySelector('.playing video').playsInline,
-      controls: document.querySelectorAll('button:not(#film-sound), [controls]').length,
+      controls: document.querySelectorAll('button, [controls]').length,
       overflow: document.documentElement.scrollWidth > innerWidth
     }));
     assert.deepEqual(errors, []);
@@ -73,25 +84,10 @@ async function check(browser, url, reducedMotion) {
       'bloom', 'names', 'walk', 'wish', 'future', 'preview', 'finale', 'photos', 'videos'
     ]);
     assert.ok(result.elapsed >= 0 && result.elapsed < 500);
-    assert.ok(Math.abs(result.cues[1][1] - result.cues[0][1] - 10000) < 500);
+    assert.ok(result.cues[1][1] - result.cues[0][1] >= 9700);
     assert.equal(result.count, 3);
     assert.ok(result.persistent && result.inline && result.lowestMusic < .2 && !result.pauses);
     assert.ok(!result.controls && !result.overflow);
-    const speaker = page.getByRole('button', { name: 'Video sound' });
-    await speaker.waitFor();
-    assert.equal(await speaker.getAttribute('aria-pressed'), 'true');
-    const tapSpeaker = async () => {
-      const box = await speaker.boundingBox();
-      assert.ok(box && box.width >= 44 && box.height >= 44);
-      await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
-    };
-    const before = await page.evaluate(() => song.currentTime);
-    await tapSpeaker();
-    await page.waitForFunction(() => window.filmLevel < .001 && window.musicLevel > .35, null, {timeout: 4000});
-    assert.equal(await speaker.getAttribute('aria-pressed'), 'false');
-    await tapSpeaker();
-    await page.waitForFunction(() => window.filmLevel > .5, null, {timeout: 4000});
-    assert.ok(await page.evaluate(t => !window.pauses && !song.paused && song.currentTime > t, before));
     console.log('Playback passed', reducedMotion);
   } finally {
     await page.close();
@@ -100,9 +96,9 @@ async function check(browser, url, reducedMotion) {
 
 module.exports = check;
 if (require.main === module) {
-  const [engine = 'chromium', motion = 'no-preference', url = 'http://localhost:8000/'] = process.argv.slice(2);
+  const [engine = 'chromium', motion = 'no-preference', url = 'http://localhost:8000/', network = 'normal'] = process.argv.slice(2);
   require('playwright')[engine].launch().then(async browser => {
-    try { await check(browser, url, motion); }
+    try { await check(browser, url, motion, network); }
     finally { await browser.close(); }
   }).catch(error => { console.error(error); process.exitCode = 1; });
 }

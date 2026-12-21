@@ -17,13 +17,11 @@
   <link rel="preload" as="font" href="assets/fonts/malayalam.woff2" type="font/woff2" crossorigin>
 </head>
 <body>
-  <audio id="score" src="assets/dhadak.mp3" loop preload="auto"></audio>
+  <audio id="score" src="assets/dhadak.mp3" loop preload="none"></audio>
   <main id="cinema" data-screen="invite" data-scene="welcome">
-    <button id="invitation" type="button" aria-label="Touch to Begin">
-      <picture>
-        <source media="(orientation: portrait)" srcset="assets/silk-tall.webp">
-        <img width="1920" height="1080" src="assets/silk-wide.webp" fetchpriority="high" alt="">
-      </picture>
+    <p id="opening-status" role="status">Preparing your memories…</p>
+    <button id="invitation" type="button" aria-label="Touch to Begin" hidden disabled>
+      <span class="invitation-shade" aria-hidden="true"></span>
       <span class="invitation-art" aria-hidden="true">
         <span class="seal">
           <span class="orbit"></span><span class="orbit"></span>
@@ -49,7 +47,8 @@
     </button>
     <div id="bloom" aria-hidden="true">
       <div class="rose">
-        <video src="assets/bloom.mp4" poster="assets/bud.webp" width="1152" height="1152" preload="auto" muted playsinline
+        <img id="opening-bud" src="assets/bud.webp" width="1152" height="1152" fetchpriority="high" class="ready" alt="">
+        <video src="assets/bloom.mp4" poster="assets/bud.webp" width="1152" height="1152" preload="none" muted playsinline
                disablepictureinpicture disableremoteplayback></video>
         <canvas width="400" height="400"></canvas>
       </div>
@@ -108,16 +107,6 @@
     </div>
     <div id="films" class="stage" aria-hidden="true"></div>
 
-    <template id="film-toggle">
-      <button type="button" id="film-sound" aria-label="Video sound" aria-pressed="true" title="Mute video sound">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
-             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M3 9h4l5-4v14l-5-4H3z"/>
-          <path class="waves" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5a9.5 9.5 0 0 1 0 14"/>
-          <path class="cross" d="m16 9 5.5 6m0-6L16 15"/>
-        </svg>
-      </button>
-    </template>
 
     <template id="ink">
       <svg class="ink" viewBox="0 0 104 52" aria-hidden="true">

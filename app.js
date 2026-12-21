@@ -9,7 +9,11 @@ const photos = document.getElementById('photos');
 const prints = [...photos.querySelectorAll('.print')];
 const films = document.getElementById('films');
 const clips = [...document.getElementById('reel').content.children];
-const filmSound = document.getElementById('film-toggle').content.querySelector('button');
+const score = document.getElementById('score');
+const roseVideo = bloom.querySelector('video');
+const roseSheet = document.getElementById('rose-frames');
+const status = document.getElementById('opening-status');
+let opening = null, started = false, resumeBloom = null, pauseBloom = null;
 
 const lightDevice = (navigator.deviceMemory || 8) <= 4 || (navigator.hardwareConcurrency || 8) <= 4 ||
   navigator.connection?.saveData;
@@ -132,84 +136,197 @@ function lightCue() {
   });
 }
 
-// The silent movie and the static frames come from the same 3D render.
-// Never wait for playback permission or restart the bud when a movie stalls.
+// Download the complete opening media before exposing the invitation.
+function mediaReady(media, level, event, timeout = 15000) {
+  if (media.readyState >= level) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => finish(new Error('Media decode timeout')), timeout);
+    function finish(error) {
+      clearTimeout(timer);
+      media.removeEventListener(event, check);
+      media.removeEventListener('error', fail);
+      error ? reject(error) : resolve();
+    }
+    function check() { if (media.readyState >= level) finish(); }
+    function fail() { finish(new Error('Media decode failed')); }
+    media.addEventListener(event, check);
+    media.addEventListener('error', fail);
+    check();
+  });
+}
+async function fullMedia(media, level, event) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 90000);
+  const original = media.getAttribute('data-original-src') || media.getAttribute('src');
+  media.setAttribute('data-original-src', original);
+  let url;
+  try {
+    const response = await fetch(original, {signal: controller.signal, cache: 'force-cache'});
+    if (!response.ok) throw new Error('Asset unavailable');
+    url = URL.createObjectURL(await response.blob());
+    const old = media.getAttribute('src');
+    media.src = url;
+    if (old?.startsWith('blob:')) URL.revokeObjectURL(old);
+    media.load();
+    await mediaReady(media, level, event);
+  } catch (error) {
+    if (url) URL.revokeObjectURL(url);
+    throw error;
+  } finally { clearTimeout(timeout); }
+}
+async function decodedImage(image) {
+  if (image.decode) await image.decode();
+  else if (!image.complete) await new Promise((resolve, reject) => {
+    image.addEventListener('load', resolve, {once: true});
+    image.addEventListener('error', reject, {once: true});
+  });
+  if (!image.naturalWidth) throw new Error('Image unavailable');
+}
+async function readyOpening() {
+  const bud = document.getElementById('opening-bud');
+  const canvas = bloom.querySelector('canvas');
+  const drawing = canvas.getContext('2d', {alpha: false});
+  const first = createClip(0);
+  first.video.preload = 'metadata';
+  first.video.load();
+  const [video, sheet, music, images, fonts, metadata] = await Promise.allSettled([
+    fullMedia(roseVideo, 2, 'loadeddata'),
+    decodedImage(roseSheet).then(() => {
+      if (!drawing || roseSheet.naturalWidth !== 3200 || roseSheet.naturalHeight !== 2400)
+        throw new Error('Invalid rose frame sheet');
+      drawing.drawImage(roseSheet, 0, 0, 400, 400, 0, 0, 400, 400);
+    }),
+    fullMedia(score, 2, 'loadeddata'),
+    Promise.all([bud, document.querySelector('.backdrop'), ...photos.querySelectorAll('img')].map(decodedImage)),
+    document.fonts ? Promise.all([
+      document.fonts.load('24px Cormorant'),
+      document.fonts.load('italic 24px Cormorant'),
+      document.fonts.load('24px "Noto Serif Malayalam"', 'നമ്മൾ')
+    ]).then(() => document.fonts.ready) : Promise.resolve(),
+    mediaReady(first.video, 1, 'loadedmetadata', 25000)
+  ]);
+  first.video.removeAttribute('src');
+  first.video.load();
+  const filmOK = video.status === 'fulfilled' && Number.isFinite(roseVideo.duration) &&
+    Math.abs(roseVideo.duration - 10) < .25;
+  const sheetOK = sheet.status === 'fulfilled';
+  if ((!filmOK && !sheetOK) || [music, images, fonts, metadata].some(x => x.status !== 'fulfilled'))
+    throw new Error('Opening assets not ready');
+  opening = {filmOK, sheetOK, drawing};
+  cinema.dataset.opening = 'ready';
+  status.hidden = true;
+  invitation.hidden = false;
+  invitation.disabled = false;
+}
+async function prepareOpening() {
+  if (started || opening) return;
+  try { await readyOpening(); }
+  catch {
+    status.textContent = 'Preparing your memories… reconnecting automatically.';
+    setTimeout(prepareOpening, 4500);
+  }
+}
+
+// A decoded video is the primary 3D render. If playback fails, the decoded
+// frame sheet continues at the actual displayed progress, not wall-clock time.
 function beginBloom() {
-  const start = clock();
   cinema.dataset.screen = 'loading';
   cinema.dataset.scene = 'bloom';
   invitation.inert = true;
+  invitation.disabled = true;
   setTimeout(() => invitation.remove(), 520);
-  const surface = bloom.querySelector('.rose');
-  const video = surface.querySelector('video');
-  const canvas = surface.querySelector('canvas');
-  const sheet = document.getElementById('rose-frames');
-  let drawing, lastFrame = 0;
-  let active = true;
-
-  function draw(index, opacity) {
-    const size = canvas.width;
-    drawing.globalAlpha = opacity;
-    drawing.drawImage(sheet, index % 8 * size, Math.floor(index / 8) * size,
-      size, size, 0, 0, size, size);
-  }
-
-  function useAnimatedImage() {
-    const image = document.getElementById('animation').content.querySelector('img').cloneNode();
-    image.onload = () => image.classList.add('ready');
-    surface.append(image);
-  }
-
-  // A 'playing' event can precede a frozen first frame in mobile WebKit.
-  // Check the picture throughout the bloom, including after returning to the tab.
-  function observeFrame(_, frame) {
-    lastFrame = frame.mediaTime;
-    if (active) video.requestVideoFrameCallback(observeFrame);
-  }
-
-  function paint() {
-    const elapsed = clock() - start;
-    if (!active || state.hiddenAt !== null) return;
-    const time = video.requestVideoFrameCallback ? lastFrame : video.currentTime;
-    if (time > 0 && Math.abs(time * 1000 - elapsed) < 420) {
-      video.classList.add('ready');
-      canvas.classList.remove('ready');
-      return;
-    }
-    if (elapsed < 260 || !sheet.complete) return;
-    if (!drawing) drawing = canvas.getContext('2d', { alpha: false });
-    if (!sheet.naturalWidth || !drawing) {
-      clearInterval(frameTimer);
-      useAnimatedImage();
-      return;
-    }
-    // Blend neighbouring frames at the current foreground time. Static
-    // images still work when the OS blocks autoplay or animated WebP.
-    const frame = Math.min(47, elapsed * 24 / 5000);
-    const left = Math.floor(frame);
-    draw(left, 1);
-    if (left < 47) draw(left + 1, frame - left);
-    canvas.classList.add('ready');
-  }
-
-  video.muted = true;
-  video.requestVideoFrameCallback?.(observeFrame);
-  video.addEventListener('playing', () => {
-    video.classList.add('ready');
-    const elapsed = (clock() - start) / 1000;
-    if (elapsed < 9.8 && elapsed - video.currentTime > .35) video.currentTime = elapsed;
-  }, { once: true });
-  video.play().catch(() => {}); // paint() covers rejected and pending play requests.
-  // The animation frame queue can be throttled for seconds on mobile.
-  // Sample the clock on a bounded timer so a late frame never adds delay.
-  const frameTimer = setInterval(paint, 1000 / (lightDevice ? 15 : 24));
-  schedule(10000 - (clock() - start), () => {
+  const video = roseVideo, canvas = bloom.querySelector('canvas');
+  const {drawing, sheetOK, filmOK} = opening;
+  let active = true, mode = filmOK ? 'film' : 'frames';
+  let elapsed = 0, previous = null, raf = 0, lastProgress = performance.now(), presented = 0;
+  function finish() {
+    if (!active) return;
     active = false;
-    clearInterval(frameTimer);
+    cancelAnimationFrame(raf);
+    video.pause();
+    pauseBloom = resumeBloom = null;
+    cinema.dataset.bloomComplete = 'true';
     cinema.dataset.screen = 'intro';
     setTimeout(() => { bloom.remove(); document.getElementById('petals').remove(); }, 1300);
     showLine(0);
-  });
+  }
+  function draw(index, opacity) {
+    drawing.globalAlpha = opacity;
+    drawing.drawImage(roseSheet, index % 8 * 400, Math.floor(index / 8) * 400,
+      400, 400, 0, 0, 400, 400);
+  }
+  function fallback() {
+    if (!active || mode === 'frames') return;
+    if (!sheetOK) {
+      // With no decoded backup, resume the same film when possible.
+      lastProgress = performance.now();
+      video.play().catch(() => {});
+      return;
+    }
+    elapsed = Math.max(0, Math.min(10000, presented * 1000));
+    mode = 'frames';
+    video.pause();
+    video.classList.remove('ready');
+    previous = null;
+    cinema.dataset.bloomRenderer = 'frames';
+  }
+  function observe(_, frame) {
+    if (!active || mode !== 'film') return;
+    presented = frame.mediaTime;
+    lastProgress = performance.now();
+    video.classList.add('ready');
+    video.requestVideoFrameCallback(observe);
+  }
+  function tick(now) {
+    if (!active) return;
+    if (document.hidden || state.hiddenAt !== null) { previous = null; return; }
+    if (mode === 'film') {
+      if (!video.requestVideoFrameCallback && video.currentTime > presented) {
+        presented = video.currentTime;
+        lastProgress = now;
+        video.classList.add('ready');
+      }
+      if (!video.ended && now - lastProgress > 1800) fallback();
+    }
+    if (mode === 'frames') {
+      elapsed = Math.min(10000, elapsed + (previous === null ? 0 : Math.min(100, now - previous)));
+      const frame = Math.min(47, elapsed * 24 / 5000);
+      const left = Math.floor(frame);
+      draw(left, 1);
+      if (left < 47) draw(left + 1, frame - left);
+      drawing.globalAlpha = 1;
+      canvas.classList.add('ready');
+      if (elapsed >= 10000) { finish(); return; }
+    }
+    previous = now;
+    raf = requestAnimationFrame(tick);
+  }
+  video.addEventListener('ended', () => {
+    if (mode !== 'film' || !active) return;
+    if (document.hidden) return;
+    finish();
+  }, {once: true});
+  video.addEventListener('error', fallback);
+  pauseBloom = () => { cancelAnimationFrame(raf); previous = null; video.pause(); };
+  resumeBloom = () => {
+    if (!active) return;
+    previous = null;
+    lastProgress = performance.now();
+    if (mode === 'film') {
+      if (video.ended) { finish(); return; }
+      video.play().catch(fallback);
+    }
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(tick);
+  };
+  cinema.dataset.bloomRenderer = mode;
+  if (mode === 'film') {
+    video.currentTime = 0;
+    video.muted = true;
+    video.requestVideoFrameCallback?.(observe);
+    video.play().catch(fallback);
+  }
+  raf = requestAnimationFrame(tick);
 }
 
 const story = [
@@ -247,7 +364,6 @@ function showStage(name) {
 
 function showPhoto(index) {
   if (index === 0) {
-    filmSound.remove();
     retire(state.active);
     state.active = null;
     showStage('photos');
@@ -263,33 +379,6 @@ function showPhoto(index) {
   const last = index === prints.length - 1;
   schedule(soundtrack.onBeat(5000), () => last ? playNext() : showPhoto(index + 1));
 }
-
-// The preference follows the entire reel, including retries and later loops.
-// The soundtrack has a separate output and is never muted by this button.
-function reflectSound(clip) {
-  const audible = state.videoSound && !clip.requiresTap;
-  filmSound.setAttribute('aria-pressed', String(audible));
-  filmSound.title = audible ? 'Mute video sound' : 'Enable video sound';
-}
-
-filmSound.addEventListener('click', () => {
-  const clip = state.active;
-  if (!clip || !clip.frame.contains(filmSound)) return;
-  state.videoSound = clip.requiresTap || !state.videoSound;
-  clip.requiresTap = false;
-  reflectSound(clip);
-  // The alternate decoded track always needs muted native pictures.
-  clip.video.muted = !state.videoSound || !!clip.buffer;
-  if (!state.videoSound) {
-    soundtrack.stopClip();
-  } else {
-    soundtrack.resume();
-    if (!clip.video.paused && !clip.video.ended) {
-      soundtrack.mix(clip);
-      soundtrack.syncTrack(clip);
-    }
-  }
-});
 
 // Load just the next clip, keeping the previous still visible until the
 // new decoder has produced a frame. No timers guess how long a clip is.
@@ -395,11 +484,6 @@ function playNext(retryAt = null, previous = state.active) {
     shown = true;
     showStage('videos');
     frame.classList.add('playing');
-    if (video.hasAttribute('data-silent')) filmSound.remove();
-    else {
-      reflectSound(clip);
-      frame.append(filmSound);
-    }
     lightCue();
     retire(previous);
     if (!last && !state.queued) preload(index + 1);
@@ -459,7 +543,7 @@ function suspend() {
   cinema.classList.add('suspended');
   clearTimeout(state.pending?.timer);
   soundtrack.pause();
-  if (cinema.dataset.screen === 'loading') bloom.querySelector('video')?.pause();
+  pauseBloom?.();
   state.active?.video.pause();
 }
 
@@ -469,7 +553,7 @@ function resume() {
   state.hiddenAt = null;
   cinema.classList.remove('suspended');
   soundtrack.resume();
-  if (cinema.dataset.screen === 'loading') bloom.querySelector('video')?.play().catch(() => {});
+  resumeBloom?.();
   if (state.active) state.active.play();
   else state.pending?.check();
 }
@@ -480,8 +564,11 @@ window.addEventListener('pageshow', resume);
 
 addDetails();
 intro.querySelectorAll('.names, .line, .promise').forEach(letter);
-// Both media elements must start in this gesture, even on a very early tap.
+// The single gesture unlocks the soundtrack and starts the prepared rose.
 invitation.addEventListener('click', () => {
-  beginBloom();
+  if (!opening || started) return;
+  started = true;
   soundtrack.start();
-}, { once: true });
+  beginBloom();
+});
+prepareOpening();

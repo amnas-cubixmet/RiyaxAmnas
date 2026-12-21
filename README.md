@@ -1,6 +1,6 @@
 # RIYA × AMNAS
 
-One static page with a full-screen invitation and a sound toggle on audible films. All media, fonts and animations are served from this repository. There is no database, account system or editor.
+One static page with a full-screen invitation and automatic sound mixing on audible films. All media, fonts and animations are served from this repository. There is no database, account system or editor.
 
 ## Build and preview
 
@@ -16,7 +16,7 @@ Open http://localhost:8000. Vercel serves the same `dist` directory. The build p
 ## Timing
 
 - Touch anywhere on the invitation, click, or focus it and press Enter or Space. The first activation starts Dhadak and the bloom in the same gesture.
-- The invitation waits indefinitely for a tap. There is no delay after the tap.
+- The invitation is hidden until the complete opening film or decoded frame sheet, soundtrack, essential photos, fonts, and initial video metadata are ready. It then waits indefinitely for one tap. Failed essential preloads are retried automatically.
 - The bloom lasts 10 seconds. The outer petals begin opening after two seconds, the heart opens from five seconds and the fully open flower holds for the last two seconds.
 - The names, Malayalam lines, collage and closing promise lead directly into the gallery. Cuts use the song position and a local tempo map. Malayalam reveals use grapheme clusters, with intact words on older engines.
 - Three prints appear for about five seconds each. Nine films follow in order, then the first print returns. Each film advances on its actual end. Only the next film is preloaded.
@@ -27,7 +27,7 @@ Open http://localhost:8000. Vercel serves the same `dist` directory. The build p
 
 A single looping `audio` element plays the existing stereo `assets/dhadak.mp3`, trimmed to roughly two seconds before the first vocal. The original standalone `dhadak-soft.mp3` URL is preserved. The site never plays both.
 
-The Web Audio mixer measures the film soundtrack independently. It lowers the music under audible sections, holds the level through short pauses, then eases back up. A compressor and output headroom protect the combined signal. Eight films have audio. The speaker in the bottom right of the print toggles only the film audio. Sound starts enabled and the choice carries over to later films and loops until reload. The original `glasses.mp4` has no audio stream, so the music plays at its usual level.
+The Web Audio mixer measures the film soundtrack independently. It lowers the music under audible sections, holds the level through short pauses, then eases back up. A compressor and output headroom protect the combined signal. Eight films have audio. Video audio is enabled automatically. There are no sound controls. The original `glasses.mp4` has no audio stream, so the music plays at its usual level.
 
 If a browser rejects audible inline video, the player can decode the clip’s original track in the context opened by the first touch and sync it to the picture. This requires browser support for the file’s audio codec. Without Web Audio, the player uses native volume settings where the browser permits them.
 
@@ -35,7 +35,7 @@ If a browser rejects audible inline video, the player can decode the clip’s or
 
 The permanent backdrop is `assets/hands.jpeg`. The three prints and the film order are declared in `index.html`. Keep the source dimensions accurate, and use `data-silent` only for files with no soundtrack. Cormorant Garamond and Noto Serif Malayalam are served locally under the licence in `assets/fonts/OFL.txt`.
 
-The rose is an offline 3D render. `art/rose.cpp` models the individual petals, sepals, stem, leaves and dew, with moving light, shadows and depth of field. The page plays a silent 24 fps H.264 render and keeps the bud visible while it buffers. A compact sheet of 48 frames follows the same foreground clock if playback is blocked, late or frozen. An animated WebP provides a last fallback if the sheet or canvas is unavailable. Phones do not need a WebGL context.
+The rose is an offline 3D render. `art/rose.cpp` models the individual petals, sepals, stem, leaves and dew, with moving light, shadows and depth of field. The page plays a silent 24 fps H.264 render and keeps the bud visible during opening preparation. A compact sheet of 48 frames continues from the last presented film frame if playback is blocked or frozen. The transition follows the video ended event or the completed frame-sheet sequence. Phones do not need a WebGL context.
 
 The production build uses the checked-in artwork. To regenerate it, use a C++17 compiler with OpenMP, FFmpeg with libx264 and libwebp, and at least 2.5 GiB of temporary space.
 

@@ -1,0 +1,37 @@
+name: Cinematic playback
+on:
+  push:
+    branches: [rose-preload-verification]
+  workflow_dispatch:
+jobs:
+  playback:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - engine: chromium
+            motion: no-preference
+            network: normal
+          - engine: chromium
+            motion: reduce
+            network: slow
+          - engine: chromium
+            motion: reduce
+            network: fallback
+          - engine: webkit
+            motion: reduce
+            network: normal
+          - engine: webkit
+            motion: no-preference
+            network: slow
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node build.mjs
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - run: python3 -m http.server 8000 --directory dist & 
+      - run: node tests/playback.cjs ${{ matrix.engine }} ${{ matrix.motion }} http://localhost:8000/ ${{ matrix.network }}
